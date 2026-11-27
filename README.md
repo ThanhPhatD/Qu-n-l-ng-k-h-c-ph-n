@@ -38,6 +38,17 @@ Dữ liệu mẫu có sẵn các tình huống để demo: lớp `INF0456.20262.
 `INF0512.20262.01` trùng lịch với `INF0456.20262.01`, `INF0702` thiếu tiên quyết, `POL0102.20262.01` thiếu sĩ số (để đóng rồi ghép),
 `INF0523.20262.02` chưa phân công giảng viên (không công bố được).
 
+## Mã hóa đường dẫn
+
+Tham số trên URL (mã học phần `?hp=`, mã lớp `?lop=`, link tải Excel) được mã hóa bằng ASP.NET Core Data Protection
+(`Services/MaHoaDuongDan.cs`). Mã gắn với tài khoản đang đăng nhập: sửa tay hoặc gửi link cho người khác thì không dùng được
+(trang mở mục mặc định, link Excel trả 404). Các thao tác thay đổi dữ liệu đều gửi bằng POST, không đưa mã lên URL.
+
+## Giao diện điện thoại
+
+Dưới 768px các bảng chuyển thành thẻ có nhãn cột, thời khóa biểu chuyển thành danh sách theo ngày, hộp thoại mở lớp và ghép lớp
+hiện toàn màn hình, thanh menu thu gọn. Toàn bộ nằm ở cuối `wwwroot/css/site.css`.
+
 ## Cấu trúc mã nguồn (theo kiến trúc 4 tầng, Hình 4.1)
 
 | Thư mục | Nội dung | Tương ứng trong báo cáo |

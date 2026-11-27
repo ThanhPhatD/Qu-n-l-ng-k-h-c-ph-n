@@ -20,7 +20,7 @@
             }
             @foreach (var l in Model.Lop)
             {
-                <a class="course @(l.MaLHP == lop?.MaLHP ? "active" : "")" href="?lop=@l.MaLHP">
+                <a class="course @(l.MaLHP == lop?.MaLHP ? "active" : "")" href="?lop=@MaHoa.Ma(l.MaLHP)">
                     <div class="flex-grow-1">
                         <div class="course-name">@l.TenHP</div>
                         <div class="course-meta">@l.MaLHP · @l.MoTaLich</div>
@@ -38,13 +38,13 @@
     <div class="col-lg-8">
         @if (lop is not null)
         {
-            <div class="panel">
+            <div class="panel" id="ds-sv">
                 <div class="panel-head flex-wrap">
                     <div>
                         <h2>@lop.TenHP</h2>
                         <div class="small text-muted">@lop.MaLHP · @lop.MoTaLich · Phòng @lop.MoTaPhong · Sĩ số @lop.SiSoHienTai/@lop.SiSoToiDa</div>
                     </div>
-                    <a class="btn btn-primary ms-auto" asp-action="Excel" asp-route-id="@lop.MaLHP"><i class="bi bi-file-earmark-spreadsheet me-1"></i>Tải Excel</a>
+                    <a class="btn btn-primary ms-auto" asp-action="Excel" asp-route-id="@MaHoa.Ma(lop.MaLHP)"><i class="bi bi-file-earmark-spreadsheet me-1"></i>Tải Excel</a>
                 </div>
                 @if (lop.TrangThai != TrangThaiLHP.DaChot && lop.TrangThai != TrangThaiLHP.DangGiangDay)
                 {
@@ -70,18 +70,18 @@
                 else
                 {
                     <div class="table-responsive">
-                        <table class="table table-app" id="bangSV">
-                            <thead><tr><th>STT</th><th>MSSV</th><th>Họ và tên</th><th>Lớp sinh hoạt</th><th>Thời điểm đăng ký</th></tr></thead>
+                        <table class="table table-app table-stack" id="bangSV">
+                            <thead><tr><th>STT</th><th>Họ và tên</th><th>MSSV</th><th>Lớp sinh hoạt</th><th>Thời điểm đăng ký</th></tr></thead>
                             <tbody>
                                 @{ var i = 1; }
                                 @foreach (var s in Model.SinhVien)
                                 {
                                     <tr data-tim="@($"{s.MaSV} {s.HoTen}".ToLowerInvariant())" data-lop="@s.MaLopSH">
-                                        <td class="stt">@(i++)</td>
-                                        <td class="fw-semibold">@s.MaSV</td>
-                                        <td>@s.HoTen @if (s.TrangThai == TrangThaiDangKy.ChoDuyetHuy) { <span class="tag tag-amber ms-1">Chờ duyệt hủy</span> }</td>
-                                        <td>@s.MaLopSH</td>
-                                        <td class="text-muted">@s.ThoiDiemDangKy.ToString("HH:mm:ss dd/MM/yyyy")</td>
+                                        <td class="stt" data-label="STT">@(i++)</td>
+                                        <td class="td-main">@s.HoTen @if (s.TrangThai == TrangThaiDangKy.ChoDuyetHuy) { <span class="tag tag-amber ms-1">Chờ duyệt hủy</span> }</td>
+                                        <td data-label="MSSV" class="fw-semibold">@s.MaSV</td>
+                                        <td data-label="Lớp sinh hoạt">@s.MaLopSH</td>
+                                        <td data-label="Đăng ký lúc" class="text-muted">@s.ThoiDiemDangKy.ToString("HH:mm:ss dd/MM/yyyy")</td>
                                     </tr>
                                 }
                             </tbody>
@@ -108,6 +108,10 @@
             const dem = document.getElementById('demSV');
             if (dem) dem.textContent = `${n} sinh viên`;
         }
+        window.addEventListener('load', () => {
+            if (window.innerWidth < 992 && new URLSearchParams(location.search).has('lop'))
+                document.getElementById('ds-sv')?.scrollIntoView({ block: 'start' });
+        });
         document.getElementById('timSV')?.addEventListener('input', loc);
         document.getElementById('locLopSH')?.addEventListener('change', loc);
     </script>

@@ -62,17 +62,17 @@
     <div class="panel mb-3">
         <div class="panel-head"><h2><i class="bi bi-envelope-paper me-2 text-primary"></i>Yêu cầu mở lớp ngoài kế hoạch</h2></div>
         <div class="table-responsive">
-            <table class="table table-app">
+            <table class="table table-app table-stack">
                 <thead><tr><th>Ngày gửi</th><th>Sinh viên</th><th>Học phần</th><th>Lý do</th><th class="text-end"></th></tr></thead>
                 <tbody>
                     @foreach (var y in Model.YeuCau)
                     {
                         <tr>
-                            <td>@y.NgayGui.ToString("dd/MM HH:mm")</td>
-                            <td>@y.HoTenSV<div class="small text-muted">@y.MaSV</div></td>
-                            <td>@y.TenHP<div class="small text-muted">@y.MaHP</div></td>
-                            <td class="small">@y.LyDo</td>
-                            <td class="text-end text-nowrap">
+                            <td data-label="Ngày gửi">@y.NgayGui.ToString("dd/MM HH:mm")</td>
+                            <td data-label="Sinh viên">@y.HoTenSV<div class="small text-muted">@y.MaSV</div></td>
+                            <td data-label="Học phần">@y.TenHP<div class="small text-muted">@y.MaHP</div></td>
+                            <td data-label="Lý do" class="small">@y.LyDo</td>
+                            <td class="text-end text-nowrap td-actions">
                                 <button class="btn btn-sm btn-primary nut-mo-theo-yc" data-yc="@y.MaYC" data-hp="@y.MaHP">Mở lớp</button>
                                 <button class="btn btn-sm btn-light nut-tu-choi" data-yc="@y.MaYC">Từ chối</button>
                             </td>
@@ -102,7 +102,7 @@
         </div>
     </div>
     <div class="table-responsive">
-        <table class="table table-app" id="bangLop">
+        <table class="table table-app table-stack" id="bangLop">
             <thead><tr><th>Mã lớp</th><th>Học phần</th><th>Giảng viên</th><th>Lịch · phòng</th><th>Sĩ số</th><th>Trạng thái</th><th class="text-end">Thao tác</th></tr></thead>
             <tbody>
                 @foreach (var l in Model.Lop)
@@ -110,19 +110,19 @@
                     var pct = l.SiSoHienTai * 100 / Math.Max(1, (int)l.SiSoToiDa);
                     var thieu = l.ThieuSiSo && l.TrangThai is TrangThaiLHP.DangMo or TrangThaiLHP.DongDangKy;
                     <tr data-tt="@l.TrangThai" data-thieu="@(thieu ? 1 : 0)" data-tim="@($"{l.MaLHP} {l.TenHP} {l.TenGV}".ToLowerInvariant())">
-                        <td class="fw-semibold text-nowrap">@l.MaLHP</td>
-                        <td>@l.TenHP<div class="small text-muted">@l.SoTinChi TC</div></td>
-                        <td>@(l.TenGV ?? "—")@if (l.MaGV is null) { <div><span class="tag tag-amber">Chưa phân công</span></div> }</td>
-                        <td class="small">@l.MoTaLich<div class="text-muted">@l.MoTaPhong</div></td>
-                        <td class="seat">
+                        <td class="fw-semibold text-nowrap td-main">@l.MaLHP</td>
+                        <td data-label="Học phần">@l.TenHP<div class="small text-muted">@l.SoTinChi TC</div></td>
+                        <td data-label="Giảng viên">@(l.TenGV ?? "—")@if (l.MaGV is null) { <div><span class="tag tag-amber">Chưa phân công</span></div> }</td>
+                        <td data-label="Lịch · phòng" class="small">@l.MoTaLich<div class="text-muted">@l.MoTaPhong</div></td>
+                        <td class="seat" data-label="Sĩ số (hiện/tối thiểu/tối đa)">
                             <span class="small @(thieu ? "text-danger fw-semibold" : "")">@l.SiSoHienTai / @l.SiSoToiThieu / @l.SiSoToiDa</span>
                             <div class="seat-bar @(pct >= 100 ? "full" : thieu ? "warn" : "")"><span style="width:@pct%"></span></div>
                         </td>
-                        <td>
+                        <td data-label="Trạng thái">
                             <span class="tag @MauTrangThai(l.TrangThai)">@l.TenTrangThai</span>
                             @if (l.MaLHPGhepVao is not null) { <div class="small text-muted mt-1">→ @l.MaLHPGhepVao</div> }
                         </td>
-                        <td class="text-end text-nowrap">
+                        <td class="text-end text-nowrap td-actions">
                             @switch (l.TrangThai)
                             {
                                 case TrangThaiLHP.ChoCongBo:
@@ -150,7 +150,7 @@
 
 <!-- Hộp thoại mở lớp (WF3) -->
 <div class="modal fade" id="hopMoLop" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable modal-fullscreen-lg-down">
         <div class="modal-content">
             <div class="modal-header"><h5 class="modal-title">Mở lớp học phần mới</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button></div>
             <div class="modal-body">
@@ -184,7 +184,7 @@
                             <div class="fw-semibold">Lịch học</div>
                             <button class="btn btn-sm btn-light ms-auto" id="mlThemBuoi"><i class="bi bi-plus"></i> Thêm buổi</button>
                         </div>
-                        <div class="lich-row small text-muted mb-1"><div>Thứ</div><div>Tiết bắt đầu</div><div>Số tiết</div><div>Phòng</div><div>Tuần từ</div><div>đến</div><div></div></div>
+                        <div class="lich-row lich-head small text-muted mb-1"><div>Thứ</div><div>Tiết bắt đầu</div><div>Số tiết</div><div>Phòng</div><div>Tuần từ</div><div>đến</div><div></div></div>
                         <div id="mlLich"></div>
                     </div>
                     <div class="col-lg-5">
@@ -207,7 +207,7 @@
 
 <!-- Hộp thoại ghép lớp (UC10.2) -->
 <div class="modal fade" id="hopGhep" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable modal-fullscreen-md-down">
         <div class="modal-content">
             <div class="modal-header"><h5 class="modal-title">Ghép lớp</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button></div>
             <div class="modal-body" id="ghepNoiDung"></div>
@@ -293,14 +293,16 @@
         function dongLich(l = { thu: 2, tietBatDau: 1, soTiet: 4, maPhong: PHONG[0]?.maPhong, tuanBatDau: 1, tuanKetThuc: 15 }) {
             const div = document.createElement('div');
             div.className = 'lich-row';
-            div.innerHTML = `
-                <select class="form-select form-select-sm" data-k="thu">${[2, 3, 4, 5, 6, 7, 8].map(t => `<option value="${t}" ${t == l.thu ? 'selected' : ''}>${t == 8 ? 'CN' : 'Thứ ' + t}</option>`).join('')}</select>
-                <input class="form-control form-control-sm" data-k="tietBatDau" type="number" min="1" max="15" value="${l.tietBatDau}">
-                <input class="form-control form-control-sm" data-k="soTiet" type="number" min="1" max="6" value="${l.soTiet}">
-                <select class="form-select form-select-sm" data-k="maPhong">${PHONG.map(p => `<option value="${p.maPhong}" ${p.maPhong == l.maPhong ? 'selected' : ''}>${p.maPhong} (${p.sucChua})</option>`).join('')}</select>
-                <input class="form-control form-control-sm" data-k="tuanBatDau" type="number" min="1" max="20" value="${l.tuanBatDau}">
-                <input class="form-control form-control-sm" data-k="tuanKetThuc" type="number" min="1" max="20" value="${l.tuanKetThuc}">
-                <button class="btn btn-sm btn-light" title="Xóa buổi" aria-label="Xóa buổi"><i class="bi bi-trash"></i></button>`;
+            // Mỗi ô có nhãn nhỏ riêng, chỉ hiện trên điện thoại (máy tính đã có dòng tiêu đề cột)
+            const o = (nhan, html) => `<div><span class="mini-label">${nhan}</span>${html}</div>`;
+            div.innerHTML =
+                o('Thứ', `<select class="form-select form-select-sm" data-k="thu" aria-label="Thứ">${[2, 3, 4, 5, 6, 7, 8].map(t => `<option value="${t}" ${t == l.thu ? 'selected' : ''}>${t == 8 ? 'CN' : 'Thứ ' + t}</option>`).join('')}</select>`) +
+                o('Tiết bắt đầu', `<input class="form-control form-control-sm" data-k="tietBatDau" type="number" inputmode="numeric" min="1" max="15" value="${l.tietBatDau}" aria-label="Tiết bắt đầu">`) +
+                o('Số tiết', `<input class="form-control form-control-sm" data-k="soTiet" type="number" inputmode="numeric" min="1" max="6" value="${l.soTiet}" aria-label="Số tiết">`) +
+                o('Phòng', `<select class="form-select form-select-sm" data-k="maPhong" aria-label="Phòng">${PHONG.map(p => `<option value="${p.maPhong}" ${p.maPhong == l.maPhong ? 'selected' : ''}>${p.maPhong} (${p.sucChua})</option>`).join('')}</select>`) +
+                o('Tuần từ', `<input class="form-control form-control-sm" data-k="tuanBatDau" type="number" inputmode="numeric" min="1" max="20" value="${l.tuanBatDau}" aria-label="Tuần bắt đầu">`) +
+                o('đến tuần', `<input class="form-control form-control-sm" data-k="tuanKetThuc" type="number" inputmode="numeric" min="1" max="20" value="${l.tuanKetThuc}" aria-label="Tuần kết thúc">`) +
+                `<div class="lich-xoa"><button class="btn btn-sm btn-light" title="Xóa buổi" aria-label="Xóa buổi"><i class="bi bi-trash"></i></button></div>`;
             div.querySelector('button').addEventListener('click', () => { div.remove(); daThayDoi(); });
             div.querySelectorAll('input,select').forEach(x => x.addEventListener('change', daThayDoi));
             document.getElementById('mlLich').appendChild(div);
@@ -353,7 +355,7 @@
         let nguonGhep = '';
         document.querySelectorAll('.nut-ghep').forEach(nut => nut.addEventListener('click', async () => {
             nguonGhep = nut.dataset.lop;
-            const d = await api('/DaoTao/XemGhep?maLHP=' + encodeURIComponent(nguonGhep), undefined, 'GET');
+            const d = await api('/DaoTao/XemGhep', { maLHP: nguonGhep });
             const kh = document.getElementById('ghepNoiDung');
             nutGhep.disabled = true;
             let html = `<p>Lớp nguồn <b>${escapeHtml(d.nguon.maLHP)}</b> – ${escapeHtml(d.nguon.tenHP)} đang có <b>${d.nguon.siSoHienTai}</b> sinh viên. Chọn lớp đích cùng học phần:</p>`;

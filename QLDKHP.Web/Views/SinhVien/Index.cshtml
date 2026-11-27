@@ -75,7 +75,7 @@
                 {
                     var nhan = Model.NhanHocPhan[h.MaHP];
                     var soLop = Model.SoLopMo[h.MaHP];
-                    <a class="course @(h.MaHP == hp?.MaHP ? "active" : "")" href="?hp=@h.MaHP" data-tim="@($"{h.MaHP} {h.TenHP}".ToLowerInvariant())">
+                    <a class="course @(h.MaHP == hp?.MaHP ? "active" : "")" href="?hp=@MaHoa.Ma(h.MaHP)" data-tim="@($"{h.MaHP} {h.TenHP}".ToLowerInvariant())">
                         <div class="flex-grow-1">
                             <div class="course-name">@h.TenHP</div>
                             <div class="course-meta">@h.MaHP · @h.SoTinChi tín chỉ · @(soLop > 0 ? $"{soLop} lớp đang mở" : "chưa có lớp")</div>
@@ -100,7 +100,7 @@
 
     <!-- Bảng lớp đang mở (WF1 – 3, 4, 5, 6) -->
     <div class="col-lg-8">
-        <div class="panel h-100">
+        <div class="panel h-100" id="lop-mo">
             @if (hp is null)
             {
                 <div class="empty"><i class="bi bi-journal-x"></i>Chương trình đào tạo chưa có học phần.</div>
@@ -134,7 +134,7 @@
                 else
                 {
                     <div class="table-responsive">
-                        <table class="table table-app">
+                        <table class="table table-app table-stack">
                             <thead><tr><th>Mã lớp</th><th>Lịch học</th><th>Phòng</th><th>Giảng viên</th><th>Chỗ trống</th><th class="text-end"></th></tr></thead>
                             <tbody>
                                 @foreach (var l in Model.LopMo)
@@ -142,15 +142,15 @@
                                     var pct = l.SiSoHienTai * 100 / Math.Max(1, (int)l.SiSoToiDa);
                                     var laLopCuaToi = lopCungHP?.Lop.MaLHP == l.MaLHP;
                                     <tr class="@(l.ConCho() || laLopCuaToi ? "" : "row-muted lop-day")">
-                                        <td class="fw-semibold">@l.MaLHP</td>
-                                        <td>@l.MoTaLich</td>
-                                        <td>@l.MoTaPhong</td>
-                                        <td>@l.TenGV</td>
-                                        <td class="seat">
+                                        <td class="fw-semibold td-main">@l.MaLHP</td>
+                                        <td data-label="Lịch học">@l.MoTaLich</td>
+                                        <td data-label="Phòng">@l.MoTaPhong</td>
+                                        <td data-label="Giảng viên">@l.TenGV</td>
+                                        <td class="seat" data-label="Chỗ trống">
                                             <span class="small"><b>@l.SoChoTrong</b> / @l.SiSoToiDa</span>
                                             <div class="seat-bar @(pct >= 100 ? "full" : pct >= 85 ? "warn" : "")"><span style="width:@pct%"></span></div>
                                         </td>
-                                        <td class="text-end">
+                                        <td class="text-end td-actions">
                                             @if (laLopCuaToi)
                                             {
                                                 <span class="tag tag-blue"><i class="bi bi-check2"></i>Lớp của bạn</span>
@@ -204,20 +204,20 @@
             else
             {
                 <div class="table-responsive">
-                    <table class="table table-app">
+                    <table class="table table-app table-stack">
                         <thead><tr><th>Mã lớp</th><th>Học phần</th><th>TC</th><th>Lịch học</th><th>Phòng</th><th>Giảng viên</th><th>Trạng thái</th><th class="text-end"></th></tr></thead>
                         <tbody>
                             @foreach (var d in Model.DaDangKy)
                             {
                                 var daChot = d.Lop.TrangThai is TrangThaiLHP.DaChot or TrangThaiLHP.DangGiangDay;
                                 <tr>
-                                    <td class="fw-semibold">@d.Lop.MaLHP</td>
-                                    <td>@d.Lop.TenHP</td>
-                                    <td>@d.Lop.SoTinChi</td>
-                                    <td>@d.Lop.MoTaLich</td>
-                                    <td>@d.Lop.MoTaPhong</td>
-                                    <td>@d.Lop.TenGV</td>
-                                    <td>
+                                    <td class="fw-semibold td-main">@d.Lop.MaLHP</td>
+                                    <td data-label="Học phần">@d.Lop.TenHP</td>
+                                    <td data-label="Tín chỉ">@d.Lop.SoTinChi</td>
+                                    <td data-label="Lịch học">@d.Lop.MoTaLich</td>
+                                    <td data-label="Phòng">@d.Lop.MoTaPhong</td>
+                                    <td data-label="Giảng viên">@d.Lop.TenGV</td>
+                                    <td data-label="Trạng thái">
                                         @if (d.TrangThai == TrangThaiDangKy.ChoDuyetHuy)
                                         {
                                             <span class="tag tag-amber">Chờ duyệt hủy</span>
@@ -231,7 +231,7 @@
                                             <span class="tag tag-green">Đã đăng ký</span>
                                         }
                                     </td>
-                                    <td class="text-end">
+                                    <td class="text-end td-actions">
                                         @if (d.TrangThai == TrangThaiDangKy.DaDangKy && !daChot)
                                         {
                                             <button class="btn btn-sm btn-outline-danger nut-huy" data-dk="@d.MaDK" data-lop="@d.Lop.MaLHP" data-ten="@d.Lop.TenHP" data-tc="@d.Lop.SoTinChi">Hủy</button>
@@ -245,7 +245,26 @@
             }
         </div>
         <div class="tab-pane fade p-3" id="tabTkb" role="tabpanel">
-            <div class="tkb">
+            <!-- Điện thoại: thời khóa biểu dạng danh sách theo ngày -->
+            <div class="d-md-none">
+                @if (Model.DaDangKy.Count == 0)
+                {
+                    <div class="empty py-3"><i class="bi bi-calendar3"></i>Chưa có lịch học.</div>
+                }
+                @for (var t = 2; t <= 8; t++)
+                {
+                    var trongNgay = Model.DaDangKy.SelectMany(d => d.Lop.Lich.Where(x => x.Thu == t).Select(x => (d.Lop, x))).OrderBy(p => p.x.TietBatDau).ToList();
+                    if (trongNgay.Count == 0) { continue; }
+                    <div class="tkb-day">
+                        <div class="tkb-day-name">@(t == 8 ? "Chủ nhật" : $"Thứ {t}")</div>
+                        @foreach (var (lopHoc, x) in trongNgay)
+                        {
+                            <div class="tkb-item"><b>@lopHoc.TenHP</b>@buoi[(x.TietBatDau - 1) / 5] · tiết @x.TietBatDau–@x.TietKetThuc · @x.MaPhong</div>
+                        }
+                    </div>
+                }
+            </div>
+            <div class="tkb d-none d-md-grid">
                 <div class="tkb-h"></div>
                 @for (var t = 2; t <= 8; t++) { <div class="tkb-h">@(t == 8 ? "Chủ nhật" : $"Thứ {t}")</div> }
                 @for (var b = 0; b < 3; b++)
@@ -345,6 +364,12 @@
 
         document.getElementById('anLopDay')?.addEventListener('change', e =>
             document.querySelectorAll('tr.lop-day').forEach(tr => tr.classList.toggle('d-none', e.target.checked)));
+
+        // Điện thoại: chọn học phần xong thì cuộn thẳng tới bảng lớp đang mở
+        window.addEventListener('load', () => {
+            if (window.innerWidth < 992 && new URLSearchParams(location.search).has('hp'))
+                document.getElementById('lop-mo')?.scrollIntoView({ block: 'start' });
+        });
 
         document.getElementById('timHocPhan').addEventListener('input', e => {
             const q = e.target.value.trim().toLowerCase();

@@ -9,6 +9,7 @@ public record YeuCauThaoTac(string MaLHP, string HanhDong, bool DuyTri);
 public record YeuCauGhep(string Nguon, string Dich);
 public record YeuCauDot(int MaDot, bool Mo);
 public record YeuCauTuChoi(int MaYC);
+public record YeuCauXemGhep(string MaLHP);
 
 /// <summary>Lớp biên GiaoDienQuanLyLop + GiaoDienLopHocPhan (WF4, WF3): mở lớp và ghép lớp làm trong hộp thoại.</summary>
 [Authorize(Roles = VaiTro.ChuyenVien + "," + VaiTro.QuanTri)]
@@ -41,10 +42,11 @@ public class DaoTaoController(DieuKhienLopHocPhan dieuKhien) : Controller
         _ => new KetQuaThaoTac(false, "Thao tác không hợp lệ."),
     });
 
-    [HttpGet]
-    public async Task<IActionResult> XemGhep(string maLHP)
+    /// <summary>Gửi mã lớp trong thân yêu cầu (POST) thay vì trên đường dẫn.</summary>
+    [HttpPost]
+    public async Task<IActionResult> XemGhep([FromBody] YeuCauXemGhep yc)
     {
-        var (nguon, luaChon) = await dieuKhien.XemGhep(maLHP);
+        var (nguon, luaChon) = await dieuKhien.XemGhep(yc.MaLHP);
         if (nguon is null) return NotFound();
         return Json(new
         {

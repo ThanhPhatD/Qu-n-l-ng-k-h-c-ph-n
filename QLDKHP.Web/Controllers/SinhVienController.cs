@@ -12,12 +12,13 @@ public record YeuCauMoLopMoi(string MaHP, string LyDo);
 
 /// <summary>Lớp biên GiaoDienDangKy + GiaoDienKetQuaDangKy (WF1, WF2) gộp thành một màn hình.</summary>
 [Authorize(Roles = VaiTro.SinhVien)]
-public class SinhVienController(DieuKhienDangKy dieuKhien, IDanhMucRepository danhMuc) : Controller
+public class SinhVienController(DieuKhienDangKy dieuKhien, IDanhMucRepository danhMuc, IMaHoaDuongDan maHoa) : Controller
 {
     private string MaSV => User.Identity!.Name!;
     private string? Ip => HttpContext.Connection.RemoteIpAddress?.ToString();
 
-    public async Task<IActionResult> Index(string? hp) => View(await dieuKhien.NapTrang(MaSV, hp));
+    /// <summary>?hp= là mã học phần đã mã hóa; mã sai hoặc của tài khoản khác thì mở học phần mặc định.</summary>
+    public async Task<IActionResult> Index(string? hp) => View(await dieuKhien.NapTrang(MaSV, maHoa.Giai(hp)));
 
     [HttpPost]
     public async Task<IActionResult> DangKy([FromBody] YeuCauDangKy yc)

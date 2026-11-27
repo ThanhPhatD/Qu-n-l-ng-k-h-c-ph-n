@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
 using QLDKHP.Web.Data;
 using QLDKHP.Web.Services;
@@ -29,6 +30,11 @@ builder.Services.AddScoped<IDanhMucRepository, DanhMucRepository>();
 builder.Services.AddSingleton<IKetNoiKHTC, KetNoiKHTCGiaLap>();
 builder.Services.AddScoped<DieuKhienDangKy>();
 builder.Services.AddScoped<DieuKhienLopHocPhan>();
+
+// Mã hóa tham số trên đường dẫn
+builder.Services.AddDataProtection().SetApplicationName("QLDKHP");
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<IMaHoaDuongDan, MaHoaDuongDan>();
 
 var app = builder.Build();
 
