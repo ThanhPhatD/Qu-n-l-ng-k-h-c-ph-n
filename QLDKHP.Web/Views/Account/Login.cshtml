@@ -1,0 +1,57 @@
+@{
+    ViewData["Title"] = "Đăng nhập";
+    var loi = ViewData["Loi"] as string;
+}
+<div class="login-wrap">
+    <section class="login-side">
+        <div>
+            <span class="login-logo"><img src="~/img/logo-tdmu.png" alt="Trường Đại học Thủ Dầu Một" /></span>
+        </div>
+        <div>
+            <h1>Hệ thống đăng ký học phần</h1>
+            <p class="mt-3 mb-0">Chọn lớp, kiểm tra tiên quyết và trùng lịch ngay khi bấm đăng ký.<br />Phòng Đào tạo mở lớp, chốt danh sách; giảng viên xem lớp của mình.</p>
+        </div>
+        <p class="small mb-0">Nhóm 2 · VCNS.CQ.T106 · Tiểu luận Phân tích, thiết kế hướng đối tượng</p>
+    </section>
+
+    <section class="login-main">
+        <div class="login-card">
+            <h2 class="mb-1">Đăng nhập</h2>
+            <p class="text-muted mb-4">Dùng tài khoản trường cấp (MSSV hoặc mã cán bộ).</p>
+
+            @if (!string.IsNullOrEmpty(loi))
+            {
+                <div class="alert-app error mx-0"><i class="bi bi-x-circle-fill"></i><div>@loi</div></div>
+            }
+
+            <form asp-action="Login" method="post" autocomplete="on">
+                <input type="hidden" name="returnUrl" value="@ViewData["ReturnUrl"]" />
+                <div class="mb-3">
+                    <label class="form-label fw-semibold" for="tenDangNhap">Tên đăng nhập</label>
+                    <input class="form-control form-control-lg" id="tenDangNhap" name="tenDangNhap" value="@ViewData["TenDangNhap"]" required autofocus />
+                </div>
+                <div class="mb-4">
+                    <label class="form-label fw-semibold" for="matKhau">Mật khẩu</label>
+                    <input class="form-control form-control-lg" id="matKhau" name="matKhau" type="password" required />
+                </div>
+                <button class="btn btn-primary btn-lg w-100" type="submit">Đăng nhập</button>
+            </form>
+
+            <div class="demo-accounts">
+                <div class="small text-muted mb-2">Tài khoản chạy thử (mật khẩu <b>@QLDKHP.Web.Data.DbInitializer.MatKhauMau</b>) – bấm để điền:</div>
+                <button type="button" data-tk="2424802010069"><i class="bi bi-mortarboard me-2 text-primary"></i><b>Sinh viên</b> · 2424802010069 – Lê Thanh Phát</button>
+                <button type="button" data-tk="pdt01"><i class="bi bi-building me-2 text-primary"></i><b>Phòng Đào tạo</b> · pdt01 – Nguyễn Thị Lan</button>
+                <button type="button" data-tk="gv01"><i class="bi bi-person-video3 me-2 text-primary"></i><b>Giảng viên</b> · gv01 – Trần Minh Khoa</button>
+            </div>
+        </div>
+    </section>
+</div>
+@section Scripts {
+    <script>
+        document.querySelectorAll('[data-tk]').forEach(b => b.addEventListener('click', () => {
+            document.getElementById('tenDangNhap').value = b.dataset.tk;
+            document.getElementById('matKhau').value = '@QLDKHP.Web.Data.DbInitializer.MatKhauMau';
+            document.getElementById('matKhau').focus();
+        }));
+    </script>
+}

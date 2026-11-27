@@ -1,0 +1,386 @@
+@model TrangQuanLyLop
+@{
+    ViewData["Title"] = "Quản lý lớp học phần";
+    string MauTrangThai(string tt) => tt switch
+    {
+        TrangThaiLHP.DangMo => "tag-green",
+        TrangThaiLHP.DongDangKy => "tag-amber",
+        TrangThaiLHP.DaChot or TrangThaiLHP.DangGiangDay => "tag-blue",
+        TrangThaiLHP.DaHuy => "tag-red",
+        _ => "tag-grey",
+    };
+    var nhomTrangThai = new[] { TrangThaiLHP.ChoCongBo, TrangThaiLHP.DangMo, TrangThaiLHP.DongDangKy, TrangThaiLHP.DaChot, TrangThaiLHP.DaHuy, TrangThaiLHP.DaGhep };
+    var conHieuLuc = Model.Lop.Where(l => l.TrangThai is not (TrangThaiLHP.DaHuy or TrangThaiLHP.DaGhep)).ToList();
+    var thieuSiSo = conHieuLuc.Count(l => l.ThieuSiSo && l.TrangThai != TrangThaiLHP.ChoCongBo);
+}
+
+<div class="d-flex flex-wrap align-items-end gap-2 mb-3">
+    <div>
+        <h1 class="page-title">Quản lý lớp học phần</h1>
+        <div class="text-muted">Học kỳ @(Model.MaHK.Length > 0 ? Model.MaHK[^1] : '?') · @(Model.Dot.FirstOrDefault()?.NamHoc) · @conHieuLuc.Count lớp còn hiệu lực</div>
+    </div>
+    <button class="btn btn-primary ms-auto" id="nutMoLop"><i class="bi bi-plus-lg me-1"></i>Mở lớp mới</button>
+</div>
+
+<!-- Đợt đăng ký và số liệu nhanh -->
+<div class="row g-3 mb-3">
+    @foreach (var d in Model.Dot)
+    {
+        var mo = d.TrangThai == "DANG_MO";
+        <div class="col-md-6 col-xl-4">
+            <div class="stat h-100 d-flex flex-column">
+                <div class="d-flex align-items-center">
+                    <div class="stat-label">Đợt đăng ký · Khóa @d.KhoaApDung</div>
+                    <span class="tag @(mo ? "tag-green" : d.TrangThai == "CHUA_MO" ? "tag-grey" : "tag-red") ms-auto">@(mo ? "Đang mở" : d.TrangThai == "CHUA_MO" ? "Chưa mở" : "Đã đóng")</span>
+                </div>
+                <div class="fw-semibold mt-2">@d.ThoiGianMo.ToString("HH:mm dd/MM") → @d.ThoiGianDong.ToString("HH:mm dd/MM/yyyy")</div>
+                <div class="stat-sub">Điều chỉnh đến @d.HanDieuChinh.ToString("dd/MM/yyyy") · Tín chỉ @d.TinChiToiThieu–@d.TinChiToiDa</div>
+                <div class="mt-auto pt-2">
+                    <button class="btn btn-sm @(mo ? "btn-outline-danger" : "btn-outline-primary") nut-dot" data-dot="@d.MaDot" data-mo="@(!mo)">@(mo ? "Đóng đợt" : "Mở đợt")</button>
+                </div>
+            </div>
+        </div>
+    }
+    <div class="col-md-6 col-xl-2">
+        <div class="stat h-100">
+            <div class="stat-label">Lớp thiếu sĩ số</div>
+            <div class="stat-value">@thieuSiSo</div>
+            <div class="stat-sub">dưới mức tối thiểu</div>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-2">
+        <div class="stat h-100">
+            <div class="stat-label">Yêu cầu mở lớp</div>
+            <div class="stat-value">@Model.YeuCau.Count</div>
+            <div class="stat-sub">đang chờ xử lý</div>
+        </div>
+    </div>
+</div>
+
+@if (Model.YeuCau.Count > 0)
+{
+    <div class="panel mb-3">
+        <div class="panel-head"><h2><i class="bi bi-envelope-paper me-2 text-primary"></i>Yêu cầu mở lớp ngoài kế hoạch</h2></div>
+        <div class="table-responsive">
+            <table class="table table-app">
+                <thead><tr><th>Ngày gửi</th><th>Sinh viên</th><th>Học phần</th><th>Lý do</th><th class="text-end"></th></tr></thead>
+                <tbody>
+                    @foreach (var y in Model.YeuCau)
+                    {
+                        <tr>
+                            <td>@y.NgayGui.ToString("dd/MM HH:mm")</td>
+                            <td>@y.HoTenSV<div class="small text-muted">@y.MaSV</div></td>
+                            <td>@y.TenHP<div class="small text-muted">@y.MaHP</div></td>
+                            <td class="small">@y.LyDo</td>
+                            <td class="text-end text-nowrap">
+                                <button class="btn btn-sm btn-primary nut-mo-theo-yc" data-yc="@y.MaYC" data-hp="@y.MaHP">Mở lớp</button>
+                                <button class="btn btn-sm btn-light nut-tu-choi" data-yc="@y.MaYC">Từ chối</button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+<!-- Danh sách lớp (WF4) -->
+<div class="panel">
+    <div class="panel-body border-bottom d-flex flex-wrap gap-2 align-items-center">
+        <div class="input-group" style="max-width:300px">
+            <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+            <input class="form-control" id="timLop" placeholder="Mã lớp, học phần, giảng viên" />
+        </div>
+        <button class="chip-filter active" data-loc="">Tất cả<span class="count">@Model.Lop.Count</span></button>
+        @foreach (var tt in nhomTrangThai)
+        {
+            <button class="chip-filter" data-loc="@tt">@TrangThaiLHP.Ten(tt)<span class="count">@Model.Lop.Count(l => l.TrangThai == tt)</span></button>
+        }
+        <div class="form-check ms-auto mb-0">
+            <input class="form-check-input" type="checkbox" id="chiThieu">
+            <label class="form-check-label small" for="chiThieu">Chỉ lớp thiếu sĩ số</label>
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-app" id="bangLop">
+            <thead><tr><th>Mã lớp</th><th>Học phần</th><th>Giảng viên</th><th>Lịch · phòng</th><th>Sĩ số</th><th>Trạng thái</th><th class="text-end">Thao tác</th></tr></thead>
+            <tbody>
+                @foreach (var l in Model.Lop)
+                {
+                    var pct = l.SiSoHienTai * 100 / Math.Max(1, (int)l.SiSoToiDa);
+                    var thieu = l.ThieuSiSo && l.TrangThai is TrangThaiLHP.DangMo or TrangThaiLHP.DongDangKy;
+                    <tr data-tt="@l.TrangThai" data-thieu="@(thieu ? 1 : 0)" data-tim="@($"{l.MaLHP} {l.TenHP} {l.TenGV}".ToLowerInvariant())">
+                        <td class="fw-semibold text-nowrap">@l.MaLHP</td>
+                        <td>@l.TenHP<div class="small text-muted">@l.SoTinChi TC</div></td>
+                        <td>@(l.TenGV ?? "—")@if (l.MaGV is null) { <div><span class="tag tag-amber">Chưa phân công</span></div> }</td>
+                        <td class="small">@l.MoTaLich<div class="text-muted">@l.MoTaPhong</div></td>
+                        <td class="seat">
+                            <span class="small @(thieu ? "text-danger fw-semibold" : "")">@l.SiSoHienTai / @l.SiSoToiThieu / @l.SiSoToiDa</span>
+                            <div class="seat-bar @(pct >= 100 ? "full" : thieu ? "warn" : "")"><span style="width:@pct%"></span></div>
+                        </td>
+                        <td>
+                            <span class="tag @MauTrangThai(l.TrangThai)">@l.TenTrangThai</span>
+                            @if (l.MaLHPGhepVao is not null) { <div class="small text-muted mt-1">→ @l.MaLHPGhepVao</div> }
+                        </td>
+                        <td class="text-end text-nowrap">
+                            @switch (l.TrangThai)
+                            {
+                                case TrangThaiLHP.ChoCongBo:
+                                    <button class="btn btn-sm btn-primary nut-tt" data-lop="@l.MaLHP" data-hd="cong-bo">Công bố</button>
+                                    <button class="btn btn-sm btn-light nut-tt" data-lop="@l.MaLHP" data-hd="huy">Hủy</button>
+                                    break;
+                                case TrangThaiLHP.DangMo:
+                                    <button class="btn btn-sm btn-outline-primary nut-tt" data-lop="@l.MaLHP" data-hd="dong">Đóng ĐK</button>
+                                    <button class="btn btn-sm btn-light nut-tt" data-lop="@l.MaLHP" data-hd="huy">Hủy</button>
+                                    break;
+                                case TrangThaiLHP.DongDangKy:
+                                    <button class="btn btn-sm btn-primary nut-tt" data-lop="@l.MaLHP" data-hd="chot" data-thieu="@(l.ThieuSiSo ? 1 : 0)" data-siso="@l.SiSoHienTai/@l.SiSoToiThieu">Chốt</button>
+                                    <button class="btn btn-sm btn-outline-primary nut-ghep" data-lop="@l.MaLHP">Ghép</button>
+                                    <button class="btn btn-sm btn-light nut-tt" data-lop="@l.MaLHP" data-hd="huy">Hủy</button>
+                                    break;
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <div class="empty d-none" id="khongCoLop"><i class="bi bi-funnel"></i>Không có lớp nào khớp bộ lọc.</div>
+    </div>
+</div>
+
+<!-- Hộp thoại mở lớp (WF3) -->
+<div class="modal fade" id="hopMoLop" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title">Mở lớp học phần mới</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button></div>
+            <div class="modal-body">
+                <input type="hidden" id="mlMaYC" />
+                <div class="row g-4">
+                    <div class="col-lg-7">
+                        <div class="row g-3">
+                            <div class="col-md-8">
+                                <label class="form-label fw-semibold" for="mlHocPhan">Học phần</label>
+                                <select class="form-select" id="mlHocPhan">
+                                    <option value="">— Chọn học phần —</option>
+                                    @foreach (var h in Model.HocPhan) { <option value="@h.MaHP">@h.TenHP (@h.MaHP)</option> }
+                                </select>
+                                <div class="form-text">Mã lớp tự sinh: mã học phần + học kỳ + số thứ tự.</div>
+                            </div>
+                            <div class="col-md-2 col-6">
+                                <label class="form-label fw-semibold" for="mlMax">Tối đa</label>
+                                <input class="form-control" id="mlMax" type="number" min="1" value="40" />
+                            </div>
+                            <div class="col-md-2 col-6">
+                                <label class="form-label fw-semibold" for="mlMin">Tối thiểu</label>
+                                <input class="form-control" id="mlMin" type="number" min="0" value="20" />
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-semibold" for="mlGiangVien">Giảng viên</label>
+                                <select class="form-select" id="mlGiangVien"></select>
+                                <div class="form-text">Chỉ liệt kê giảng viên của khoa phụ trách học phần. Chưa có người dạy thì chọn “Chưa phân công”.</div>
+                            </div>
+                        </div>
+                        <div class="d-flex align-items-center mt-4 mb-2">
+                            <div class="fw-semibold">Lịch học</div>
+                            <button class="btn btn-sm btn-light ms-auto" id="mlThemBuoi"><i class="bi bi-plus"></i> Thêm buổi</button>
+                        </div>
+                        <div class="lich-row small text-muted mb-1"><div>Thứ</div><div>Tiết bắt đầu</div><div>Số tiết</div><div>Phòng</div><div>Tuần từ</div><div>đến</div><div></div></div>
+                        <div id="mlLich"></div>
+                    </div>
+                    <div class="col-lg-5">
+                        <div class="d-flex align-items-center mb-2">
+                            <div class="fw-semibold">Kết quả kiểm tra</div>
+                            <button class="btn btn-sm btn-outline-primary ms-auto" id="mlKiemTra"><i class="bi bi-check2-square me-1"></i>Kiểm tra lịch</button>
+                        </div>
+                        <div id="mlKetQua"><div class="text-muted small">Bấm “Kiểm tra lịch” để dò trùng phòng, trùng lịch giảng viên và sức chứa phòng.</div></div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <span class="small text-muted me-auto">Lớp được lưu ở trạng thái Chờ công bố.</span>
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Hủy bỏ</button>
+                <button type="button" class="btn btn-primary" id="mlLuu" disabled>Lưu lớp</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Hộp thoại ghép lớp (UC10.2) -->
+<div class="modal fade" id="hopGhep" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title">Ghép lớp</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button></div>
+            <div class="modal-body" id="ghepNoiDung"></div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Hủy bỏ</button>
+                <button type="button" class="btn btn-primary" id="ghepXacNhan" disabled>Xác nhận ghép</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const HOC_PHAN = @Json.Serialize(Model.HocPhan.Select(h => new { h.MaHP, h.MaKhoa }));
+        const GIANG_VIEN = @Json.Serialize(Model.GiangVien.Select(g => new { g.MaGV, g.HoTen, g.HocVi, g.MaKhoa }));
+        const PHONG = @Json.Serialize(Model.Phong.Select(p => new { p.MaPhong, p.SucChua, p.LoaiPhong }));
+
+        // ---------- Lọc bảng lớp
+        let locTrangThai = '';
+        function locBang() {
+            const q = document.getElementById('timLop').value.trim().toLowerCase();
+            const chiThieu = document.getElementById('chiThieu').checked;
+            let hien = 0;
+            document.querySelectorAll('#bangLop tbody tr').forEach(tr => {
+                const ok = (!locTrangThai || tr.dataset.tt === locTrangThai) && (!chiThieu || tr.dataset.thieu === '1') && (!q || tr.dataset.tim.includes(q));
+                tr.classList.toggle('d-none', !ok);
+                if (ok) hien++;
+            });
+            document.getElementById('khongCoLop').classList.toggle('d-none', hien > 0);
+        }
+        document.querySelectorAll('.chip-filter').forEach(c => c.addEventListener('click', () => {
+            document.querySelectorAll('.chip-filter').forEach(x => x.classList.remove('active'));
+            c.classList.add('active'); locTrangThai = c.dataset.loc; locBang();
+        }));
+        document.getElementById('timLop').addEventListener('input', locBang);
+        document.getElementById('chiThieu').addEventListener('change', locBang);
+
+        // ---------- Thao tác theo trạng thái (Bảng 3.6)
+        const LOI_NHAN = {
+            'cong-bo': ['Công bố lớp', 'Lớp sẽ hiện trong danh sách đăng ký của sinh viên.', 'Công bố', 'primary'],
+            'dong': ['Đóng đăng ký', 'Lớp sẽ không nhận đăng ký mới. Sinh viên đã có trong lớp vẫn giữ chỗ.', 'Đóng đăng ký', 'primary'],
+            'chot': ['Chốt danh sách', 'Danh sách lớp trở thành chính thức; sinh viên không tự hủy được nữa và giảng viên nhận danh sách.', 'Chốt danh sách', 'primary'],
+            'huy': ['Hủy lớp', 'Mọi đăng ký của lớp sẽ bị hủy và sinh viên nhận thông báo để đăng ký lớp khác.', 'Hủy lớp', 'danger'],
+        };
+        document.querySelectorAll('.nut-tt').forEach(nut => nut.addEventListener('click', async () => {
+            const hd = nut.dataset.hd, lop = nut.dataset.lop;
+            let [tieuDe, noiDung, nutOk, loai] = LOI_NHAN[hd];
+            let duyTri = false;
+            if (hd === 'chot' && nut.dataset.thieu === '1') {
+                noiDung = `<p>Lớp <b>${lop}</b> mới có <b>${nut.dataset.siso.replace('/', '</b> / ')} sinh viên tối thiểu.</p><p class="mb-0">Chốt nghĩa là Phòng Đào tạo quyết định <b>duy trì</b> lớp dù chưa đủ sĩ số. Có thể chọn Ghép hoặc Hủy thay vào đó.</p>`;
+                nutOk = 'Vẫn duy trì và chốt'; duyTri = true;
+            } else noiDung = `<p class="mb-0">Lớp <b>${lop}</b>: ${noiDung}</p>`;
+            if (!await xacNhan({ tieuDe, noiDung, nutDongY: nutOk, loaiNut: loai })) return;
+            try {
+                const kq = await api('/DaoTao/ThaoTac', { maLHP: lop, hanhDong: hd, duyTri });
+                if (kq.thanhCong) taiLai(); else toast(kq.thongDiep, 'danger');
+            } catch (e) { toast(e.message, 'danger'); }
+        }));
+
+        document.querySelectorAll('.nut-dot').forEach(nut => nut.addEventListener('click', async () => {
+            const mo = nut.dataset.mo === 'True';
+            if (!await xacNhan({ tieuDe: mo ? 'Mở đợt đăng ký' : 'Đóng đợt đăng ký', noiDung: mo ? 'Sinh viên của khóa này sẽ đăng ký được trong khung giờ của đợt.' : 'Sinh viên sẽ không đăng ký được nữa cho tới khi mở lại.', nutDongY: mo ? 'Mở đợt' : 'Đóng đợt', loaiNut: mo ? 'primary' : 'danger' })) return;
+            const kq = await api('/DaoTao/Dot', { maDot: +nut.dataset.dot, mo });
+            if (kq.thanhCong) taiLai(); else toast(kq.thongDiep, 'danger');
+        }));
+
+        document.querySelectorAll('.nut-tu-choi').forEach(nut => nut.addEventListener('click', async () => {
+            if (!await xacNhan({ tieuDe: 'Từ chối yêu cầu', noiDung: 'Sinh viên sẽ nhận thông báo yêu cầu chưa được chấp nhận.', nutDongY: 'Từ chối', loaiNut: 'danger' })) return;
+            const kq = await api('/DaoTao/TuChoiYeuCau', { maYC: +nut.dataset.yc });
+            if (kq.thanhCong) taiLai(); else toast(kq.thongDiep, 'danger');
+        }));
+
+        // ---------- Mở lớp (WF3)
+        const hopMoLop = new bootstrap.Modal(document.getElementById('hopMoLop'));
+        const selHP = document.getElementById('mlHocPhan'), selGV = document.getElementById('mlGiangVien');
+        const nutLuu = document.getElementById('mlLuu'), khungKQ = document.getElementById('mlKetQua');
+
+        function napGiangVien() {
+            const khoa = HOC_PHAN.find(h => h.maHP === selHP.value)?.maKhoa;
+            selGV.innerHTML = '<option value="">Chưa phân công</option>' + GIANG_VIEN.filter(g => !khoa || g.maKhoa === khoa)
+                .map(g => `<option value="${g.maGV}">${escapeHtml((g.hocVi ? g.hocVi + ' ' : '') + g.hoTen)}</option>`).join('');
+        }
+        function dongLich(l = { thu: 2, tietBatDau: 1, soTiet: 4, maPhong: PHONG[0]?.maPhong, tuanBatDau: 1, tuanKetThuc: 15 }) {
+            const div = document.createElement('div');
+            div.className = 'lich-row';
+            div.innerHTML = `
+                <select class="form-select form-select-sm" data-k="thu">${[2, 3, 4, 5, 6, 7, 8].map(t => `<option value="${t}" ${t == l.thu ? 'selected' : ''}>${t == 8 ? 'CN' : 'Thứ ' + t}</option>`).join('')}</select>
+                <input class="form-control form-control-sm" data-k="tietBatDau" type="number" min="1" max="15" value="${l.tietBatDau}">
+                <input class="form-control form-control-sm" data-k="soTiet" type="number" min="1" max="6" value="${l.soTiet}">
+                <select class="form-select form-select-sm" data-k="maPhong">${PHONG.map(p => `<option value="${p.maPhong}" ${p.maPhong == l.maPhong ? 'selected' : ''}>${p.maPhong} (${p.sucChua})</option>`).join('')}</select>
+                <input class="form-control form-control-sm" data-k="tuanBatDau" type="number" min="1" max="20" value="${l.tuanBatDau}">
+                <input class="form-control form-control-sm" data-k="tuanKetThuc" type="number" min="1" max="20" value="${l.tuanKetThuc}">
+                <button class="btn btn-sm btn-light" title="Xóa buổi" aria-label="Xóa buổi"><i class="bi bi-trash"></i></button>`;
+            div.querySelector('button').addEventListener('click', () => { div.remove(); daThayDoi(); });
+            div.querySelectorAll('input,select').forEach(x => x.addEventListener('change', daThayDoi));
+            document.getElementById('mlLich').appendChild(div);
+        }
+        function duLieuLop() {
+            return {
+                maHP: selHP.value, maGV: selGV.value || null,
+                siSoToiDa: +document.getElementById('mlMax').value, siSoToiThieu: +document.getElementById('mlMin').value,
+                maYC: document.getElementById('mlMaYC').value ? +document.getElementById('mlMaYC').value : null,
+                lich: [...document.querySelectorAll('#mlLich .lich-row')].map(r => {
+                    const o = {};
+                    r.querySelectorAll('[data-k]').forEach(x => o[x.dataset.k] = x.dataset.k === 'maPhong' ? x.value : +x.value);
+                    return o;
+                }),
+            };
+        }
+        function daThayDoi() {
+            nutLuu.disabled = true;
+            khungKQ.innerHTML = '<div class="text-muted small">Thông tin đã thay đổi – bấm “Kiểm tra lịch” lại trước khi lưu.</div>';
+        }
+        function moHopMoLop(maHP = '', maYC = '') {
+            selHP.value = maHP; document.getElementById('mlMaYC').value = maYC;
+            napGiangVien();
+            document.getElementById('mlLich').innerHTML = ''; dongLich();
+            daThayDoi(); khungKQ.innerHTML = '<div class="text-muted small">Bấm “Kiểm tra lịch” để dò trùng phòng, trùng lịch giảng viên và sức chứa phòng.</div>';
+            hopMoLop.show();
+        }
+        document.getElementById('nutMoLop').addEventListener('click', () => moHopMoLop());
+        document.querySelectorAll('.nut-mo-theo-yc').forEach(n => n.addEventListener('click', () => moHopMoLop(n.dataset.hp, n.dataset.yc)));
+        selHP.addEventListener('change', () => { napGiangVien(); daThayDoi(); });
+        [selGV, document.getElementById('mlMax'), document.getElementById('mlMin')].forEach(x => x.addEventListener('change', daThayDoi));
+        document.getElementById('mlThemBuoi').addEventListener('click', () => { dongLich({ thu: 4, tietBatDau: 7, soTiet: 4, maPhong: PHONG[0]?.maPhong, tuanBatDau: 1, tuanKetThuc: 15 }); daThayDoi(); });
+
+        document.getElementById('mlKiemTra').addEventListener('click', async () => {
+            if (!selHP.value) return toast('Hãy chọn học phần trước.', 'info');
+            const ds = await api('/DaoTao/KiemTraLich', duLieuLop());
+            const icon = { ok: 'bi-check-circle-fill text-success', loi: 'bi-x-circle-fill text-danger', canhbao: 'bi-exclamation-circle-fill text-warning' };
+            khungKQ.innerHTML = ds.map(d => `<div class="check-row ${d.muc}"><i class="bi ${icon[d.muc]}"></i><div>${escapeHtml(d.noiDung)}</div></div>`).join('');
+            nutLuu.disabled = ds.some(d => d.muc === 'loi');
+        });
+        nutLuu.addEventListener('click', async () => {
+            nutLuu.disabled = true;
+            const kq = await api('/DaoTao/MoLop', duLieuLop());
+            if (kq.thanhCong) taiLai(); else { toast(kq.thongDiep, 'danger'); nutLuu.disabled = false; }
+        });
+
+        // ---------- Ghép lớp (UC10.2)
+        const hopGhep = new bootstrap.Modal(document.getElementById('hopGhep'));
+        const nutGhep = document.getElementById('ghepXacNhan');
+        let nguonGhep = '';
+        document.querySelectorAll('.nut-ghep').forEach(nut => nut.addEventListener('click', async () => {
+            nguonGhep = nut.dataset.lop;
+            const d = await api('/DaoTao/XemGhep?maLHP=' + encodeURIComponent(nguonGhep), undefined, 'GET');
+            const kh = document.getElementById('ghepNoiDung');
+            nutGhep.disabled = true;
+            let html = `<p>Lớp nguồn <b>${escapeHtml(d.nguon.maLHP)}</b> – ${escapeHtml(d.nguon.tenHP)} đang có <b>${d.nguon.siSoHienTai}</b> sinh viên. Chọn lớp đích cùng học phần:</p>`;
+            if (d.luaChon.length === 0) html += `<div class="alert-app error mx-0"><i class="bi bi-x-circle-fill"></i><div>Không có lớp nào cùng học phần để ghép (2a). Có thể hủy lớp thay vào đó.</div></div>`;
+            html += d.luaChon.map(l => `
+                <label class="ghep-option ${l.duCho ? '' : 'disabled'}">
+                    <div class="d-flex align-items-start">
+                        <input type="radio" name="lopDich" value="${escapeHtml(l.maLHP)}" ${l.duCho ? '' : 'disabled'} class="form-check-input mt-1">
+                        <div class="flex-grow-1">
+                            <div class="fw-semibold">${escapeHtml(l.maLHP)} <span class="tag tag-grey ms-1">${escapeHtml(l.trangThai)}</span></div>
+                            <div class="small text-muted">${escapeHtml(l.moTaLich)} · ${escapeHtml(l.phong)} · ${escapeHtml(l.gv ?? '')}</div>
+                            <div class="small mt-1">Sĩ số ${l.siSoHienTai}/${l.siSoToiDa} → sau ghép <b>${l.siSoHienTai + d.nguon.siSoHienTai}</b>${l.duCho ? '' : ' <span class="text-danger">– không đủ chỗ (4a)</span>'}</div>
+                            ${l.sinhVienTrungLich.length ? `<div class="check-row canhbao mt-2 mb-0"><i class="bi bi-exclamation-circle-fill text-warning"></i><div><b>${l.sinhVienTrungLich.length} sinh viên sẽ bị trùng lịch (6a):</b> ${l.sinhVienTrungLich.map(escapeHtml).join(', ')}. Theo BR8 họ được báo và có 3 ngày để tự đổi lớp.</div></div>`
+                                : `<div class="check-row ok mt-2 mb-0"><i class="bi bi-check-circle-fill text-success"></i><div>Không sinh viên nào bị trùng lịch.</div></div>`}
+                        </div>
+                    </div>
+                </label>`).join('');
+            kh.innerHTML = html;
+            kh.querySelectorAll('input[name=lopDich]').forEach(r => r.addEventListener('change', () => nutGhep.disabled = false));
+            hopGhep.show();
+        }));
+        nutGhep.addEventListener('click', async () => {
+            const dich = document.querySelector('input[name=lopDich]:checked')?.value;
+            if (!dich) return;
+            nutGhep.disabled = true;
+            const kq = await api('/DaoTao/Ghep', { nguon: nguonGhep, dich });
+            if (kq.thanhCong) taiLai(); else { toast(kq.thongDiep, 'danger'); nutGhep.disabled = false; }
+        });
+    </script>
+}
