@@ -1,0 +1,49 @@
+@{
+    ViewData["Title"] = "Sao lưu và phục hồi";
+}
+
+<h1 class="page-title">Sao lưu và phục hồi</h1>
+<div class="text-muted mb-3">Sao lưu cơ sở dữ liệu của hệ thống bằng lệnh BACKUP DATABASE của SQL Server.</div>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="panel h-100">
+            <div class="panel-head"><h2><i class="bi bi-hdd me-2 text-primary"></i>Sao lưu ngay</h2></div>
+            <div class="panel-body">
+                <p>Tệp <code>.bak</code> được ghi vào thư mục sao lưu mặc định của máy chủ SQL Server (không phải máy của bạn). Tài khoản chạy dịch vụ SQL Server phải có quyền ghi vào thư mục đó, và tài khoản kết nối của ứng dụng phải có quyền sao lưu.</p>
+                <button class="btn btn-primary" id="nutSaoLuu"><i class="bi bi-cloud-arrow-down me-1"></i>Sao lưu cơ sở dữ liệu</button>
+                <div class="mt-3 d-none" id="kqSaoLuu"></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="panel h-100">
+            <div class="panel-head"><h2><i class="bi bi-arrow-counterclockwise me-2 text-primary"></i>Phục hồi (hướng dẫn)</h2></div>
+            <div class="panel-body small">
+                Phục hồi làm thay thế toàn bộ dữ liệu hiện tại nên không thực hiện từ giao diện web. Quản trị cơ sở dữ liệu thực hiện như sau:
+                <ol class="mt-2">
+                    <li>Dừng ứng dụng hoặc đảm bảo không còn người dùng đang kết nối.</li>
+                    <li>Mở SQL Server Management Studio, chuột phải cơ sở dữ liệu, chọn <b>Tasks → Restore → Database</b>, chọn tệp <code>.bak</code> cần phục hồi, tích <b>Overwrite the existing database</b> rồi OK.</li>
+                    <li>Hoặc dùng lệnh: <code>RESTORE DATABASE [Tên_CSDL] FROM DISK = N'đường_dẫn.bak' WITH REPLACE;</code> (chạy khi kết nối vào cơ sở dữ liệu <code>master</code>).</li>
+                    <li>Khởi động lại ứng dụng và kiểm tra đăng nhập.</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+document.getElementById('nutSaoLuu').addEventListener('click', async e => {
+    const nut = e.currentTarget, kq = document.getElementById('kqSaoLuu');
+    nut.disabled = true; kq.classList.remove('d-none'); kq.className = 'mt-3 text-muted'; kq.textContent = 'Đang sao lưu…';
+    try {
+        const d = await api('/QuanTri/ThucHienSaoLuu');
+        kq.className = 'mt-3 alert ' + (d.thanhCong ? 'alert-success' : 'alert-danger');
+        kq.textContent = d.thongDiep;
+        toast(d.thanhCong ? 'Đã sao lưu cơ sở dữ liệu.' : 'Sao lưu không thành công.', d.thanhCong ? 'success' : 'danger');
+    } catch (err) { kq.className = 'mt-3 alert alert-danger'; kq.textContent = err.message; }
+    nut.disabled = false;
+});
+</script>
+}

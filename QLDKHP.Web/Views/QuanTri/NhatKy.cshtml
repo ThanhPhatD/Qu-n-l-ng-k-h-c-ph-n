@@ -1,0 +1,67 @@
+@using QLDKHP.Web.Controllers
+@model TrangNhatKy
+@{
+    ViewData["Title"] = "Nhật ký thao tác";
+    var k = Model.Ket;
+    var loc = Model.Loc;
+    string Ngay(DateTime? d) => d?.ToString("yyyy-MM-dd") ?? "";
+}
+
+<div class="mb-3">
+    <h1 class="page-title">Nhật ký thao tác</h1>
+    <div class="text-muted">@k.Tong thao tác khớp bộ lọc · trang @k.Trang/@k.SoTrang</div>
+</div>
+
+<div class="panel">
+    <form method="get" class="panel-body border-bottom row g-2 align-items-end">
+        <div class="col-md-3"><label class="form-label small mb-1" for="fNguoi">Người thực hiện</label><input class="form-control" id="fNguoi" name="Nguoi" value="@loc.Nguoi" placeholder="Tên đăng nhập hoặc họ tên" /></div>
+        <div class="col-md-3"><label class="form-label small mb-1" for="fHD">Hành động</label>
+            <select class="form-select" id="fHD" name="HanhDong">
+                <option value="">Tất cả</option>
+                @foreach (var h in Model.CacHanhDong) { <option value="@h" selected="@(h == loc.HanhDong)">@h</option> }
+            </select></div>
+        <div class="col-6 col-md-2"><label class="form-label small mb-1" for="fTu">Từ ngày</label><input class="form-control" id="fTu" type="date" name="TuNgay" value="@Ngay(loc.TuNgay)" /></div>
+        <div class="col-6 col-md-2"><label class="form-label small mb-1" for="fDen">Đến ngày</label><input class="form-control" id="fDen" type="date" name="DenNgay" value="@Ngay(loc.DenNgay)" /></div>
+        <div class="col-md-2 d-flex gap-2"><button class="btn btn-light" type="submit">Lọc</button><a class="btn btn-link" asp-action="NhatKy">Bỏ lọc</a></div>
+    </form>
+    @if (k.Dong.Count == 0)
+    {
+        <div class="empty"><i class="bi bi-journal"></i>Không có thao tác nào khớp bộ lọc.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-app table-stack">
+                <thead><tr><th>Thời điểm</th><th>Người thực hiện</th><th>Hành động</th><th>Đối tượng</th><th>Địa chỉ IP</th></tr></thead>
+                <tbody>
+                    @foreach (var n in k.Dong)
+                    {
+                        <tr>
+                            <td class="td-main text-nowrap">@n.ThoiDiem.ToString("HH:mm:ss dd/MM/yyyy")</td>
+                            <td data-label="Người thực hiện">@n.HoTen<div class="small text-muted">@n.TenDangNhap</div></td>
+                            <td data-label="Hành động"><span class="tag tag-grey">@n.HanhDong</span></td>
+                            <td data-label="Đối tượng">@n.DoiTuong</td>
+                            <td data-label="Địa chỉ IP" class="small text-muted">@(n.DiaChiIP ?? "—")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        @if (k.SoTrang > 1)
+        {
+            <div class="panel-body border-top d-flex flex-wrap gap-2 align-items-center">
+                @{
+                    var tu = Math.Max(1, k.Trang - 2);
+                    var den = Math.Min(k.SoTrang, k.Trang + 2);
+                }
+                <a class="btn btn-sm btn-light @(k.Trang <= 1 ? "disabled" : "")" asp-action="NhatKy" asp-all-route-data="@(new Dictionary<string, string?> { ["Nguoi"] = loc.Nguoi, ["HanhDong"] = loc.HanhDong, ["TuNgay"] = Ngay(loc.TuNgay), ["DenNgay"] = Ngay(loc.DenNgay), ["Trang"] = (k.Trang - 1).ToString() })">« Trước</a>
+                @for (var p = tu; p <= den; p++)
+                {
+                    <a class="btn btn-sm @(p == k.Trang ? "btn-primary" : "btn-light")" asp-action="NhatKy" asp-all-route-data="@(new Dictionary<string, string?> { ["Nguoi"] = loc.Nguoi, ["HanhDong"] = loc.HanhDong, ["TuNgay"] = Ngay(loc.TuNgay), ["DenNgay"] = Ngay(loc.DenNgay), ["Trang"] = p.ToString() })">@p</a>
+                }
+                <a class="btn btn-sm btn-light @(k.Trang >= k.SoTrang ? "disabled" : "")" asp-action="NhatKy" asp-all-route-data="@(new Dictionary<string, string?> { ["Nguoi"] = loc.Nguoi, ["HanhDong"] = loc.HanhDong, ["TuNgay"] = Ngay(loc.TuNgay), ["DenNgay"] = Ngay(loc.DenNgay), ["Trang"] = (k.Trang + 1).ToString() })">Sau »</a>
+                <span class="small text-muted ms-auto">@k.CoTrang dòng mỗi trang</span>
+            </div>
+        }
+    }
+</div>

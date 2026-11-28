@@ -1,1 +1,18 @@
 /* CSS riêng của Đợt 2. Chỉ luồng Đợt 2 sửa file này. */
+
+/* Hồ sơ cá nhân: cặp nhãn – giá trị */
+.ho-so { display: grid; grid-template-columns: 170px 1fr; gap: 10px 16px; margin: 0; }
+.ho-so dt { color: var(--muted); font-weight: 500; font-size: .9rem; }
+.ho-so dd { margin: 0; font-weight: 500; word-break: break-word; }
+@media (max-width: 575.98px) {
+    .ho-so { grid-template-columns: 1fr; gap: 0; }
+    .ho-so dt { margin-top: 10px; }
+}
+
+/* Thẻ chương trình đào tạo đang chọn */
+.ctdt-chon { border-color: var(--blue); box-shadow: 0 0 0 2px var(--blue-soft); }
+
+/* Cột chọn sinh viên trên trang cố vấn */
+@media (max-width: 767.98px) {
+    .table-stack td.td-chon { justify-content: flex-start; }
+}

@@ -1,0 +1,51 @@
+@model QLDKHP.Web.Services.KetQuaNhapCSV?
+@{
+    ViewData["Title"] = "Nhập học phần từ CSV";
+    var loi = ViewData["Loi"] as string;
+}
+
+<div class="mb-3">
+    <a asp-action="Index" class="text-decoration-none small"><i class="bi bi-arrow-left"></i> Danh sách học phần</a>
+    <h1 class="page-title mt-1">Nhập học phần từ tệp CSV</h1>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-5">
+        <div class="panel">
+            <div class="panel-head"><h2><i class="bi bi-upload me-2 text-primary"></i>Chọn tệp</h2></div>
+            <div class="panel-body">
+                @if (loi is not null) { <div class="alert alert-danger py-2">@loi</div> }
+                <form asp-action="NhapCsv" method="post" enctype="multipart/form-data">
+                    <input class="form-control mb-3" type="file" name="tep" accept=".csv,text/csv,text/plain" required />
+                    <button class="btn btn-primary" type="submit">Nhập học phần</button>
+                </form>
+                <hr />
+                <div class="small text-muted">
+                    Tệp UTF-8 (có hoặc không BOM), phân cách bằng dấu <code>;</code> hoặc <code>,</code>, mỗi dòng một học phần với 5 cột:
+                    <pre class="mt-2 mb-2 p-2 bg-light rounded">MaHP;TenHP;SoTinChi;LoaiHP;MaKhoa
+INF0801;Học máy cơ bản;3;Lý thuyết;VCNS
+INF0802;Thực hành học máy;2;Thực hành;VCNS</pre>
+                    Dòng tiêu đề (bắt đầu bằng MaHP) được bỏ qua. Mã học phần đã có sẽ không bị ghi đè; dòng lỗi được liệt kê và các dòng hợp lệ vẫn được nhập.
+                </div>
+            </div>
+        </div>
+    </div>
+    @if (Model is not null)
+    {
+        <div class="col-lg-7">
+            <div class="panel">
+                <div class="panel-head"><h2>Kết quả nhập</h2>
+                    <span class="tag @(Model.Loi.Count == 0 ? "tag-green" : "tag-amber") ms-auto">@Model.SoThem / @Model.SoDong dòng được nhập</span></div>
+                <div class="panel-body">
+                    @if (Model.SoDong == 0) { <div class="text-muted">Tệp không có dòng dữ liệu nào.</div> }
+                    else if (Model.Loi.Count == 0) { <div class="text-success"><i class="bi bi-check-circle-fill me-1"></i>Đã nhập thành công @Model.SoThem học phần.</div> }
+                    else
+                    {
+                        <div class="mb-2">Đã nhập <b>@Model.SoThem</b> học phần; <b class="text-danger">@Model.Loi.Count</b> dòng lỗi:</div>
+                        <ul class="small mb-0">@foreach (var l in Model.Loi) { <li>@l</li> }</ul>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>

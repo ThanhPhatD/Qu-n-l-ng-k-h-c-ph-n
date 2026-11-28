@@ -1,0 +1,74 @@
+@model HoSoCaNhan
+@{
+    ViewData["Title"] = "Tài khoản của tôi";
+    var loi = TempData["Loi"] as string;
+    var tab = TempData["Tab"] as string;
+}
+
+<h1 class="page-title">Tài khoản của tôi</h1>
+<div class="text-muted mb-3">Xem hồ sơ, cập nhật email và đổi mật khẩu.</div>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="panel h-100">
+            <div class="panel-head"><h2><i class="bi bi-person-vcard me-2 text-primary"></i>Hồ sơ</h2><span class="tag tag-blue ms-auto">@Model.TenVaiTro</span></div>
+            <div class="panel-body">
+                <dl class="ho-so">
+                    <dt>Tên đăng nhập</dt><dd>@Model.TenDangNhap</dd>
+                    <dt>Họ và tên</dt><dd>@Model.HoTen</dd>
+                    <dt>Email</dt><dd>@Model.Email</dd>
+                    <dt>Vai trò</dt><dd>@Model.TenVaiTro</dd>
+                    @if (Model.VaiTro == VaiTro.SinhVien)
+                    {
+                        <dt>Lớp sinh hoạt</dt><dd>@Model.MaLopSH · @Model.TenLopSH</dd>
+                        <dt>Khóa</dt><dd>@Model.KhoaHoc</dd>
+                        <dt>Chương trình đào tạo</dt><dd>@Model.MaCTDT · @Model.TenNganh</dd>
+                    }
+                    else if (Model.VaiTro == VaiTro.GiangVien)
+                    {
+                        <dt>Học vị</dt><dd>@(string.IsNullOrEmpty(Model.HocVi) ? "—" : Model.HocVi)</dd>
+                        <dt>Khoa</dt><dd>@Model.TenKhoa (@Model.MaKhoa)</dd>
+                    }
+                    else if (Model.VaiTro == VaiTro.ChuyenVien)
+                    {
+                        <dt>Phòng ban</dt><dd>@Model.PhongBan</dd>
+                    }
+                </dl>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6 d-flex flex-column gap-3">
+        <div class="panel">
+            <div class="panel-head"><h2><i class="bi bi-envelope me-2 text-primary"></i>Email</h2></div>
+            <div class="panel-body">
+                @if (loi is not null && tab == "email") { <div class="alert alert-danger py-2">@loi</div> }
+                <form asp-action="DoiEmail" method="post" class="d-flex flex-wrap gap-2">
+                    <input class="form-control flex-grow-1" style="min-width:220px" type="email" name="email" value="@Model.Email" maxlength="100" required aria-label="Email" />
+                    <button class="btn btn-primary" type="submit">Lưu email</button>
+                </form>
+            </div>
+        </div>
+        <div class="panel">
+            <div class="panel-head"><h2><i class="bi bi-key me-2 text-primary"></i>Đổi mật khẩu</h2></div>
+            <div class="panel-body">
+                @if (loi is not null && tab == "matkhau") { <div class="alert alert-danger py-2">@loi</div> }
+                <form asp-action="DoiMatKhau" method="post" class="row g-3">
+                    <div class="col-12">
+                        <label class="form-label fw-semibold" for="mkCu">Mật khẩu hiện tại</label>
+                        <input class="form-control" id="mkCu" type="password" name="matKhauCu" autocomplete="current-password" required />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold" for="mkMoi">Mật khẩu mới</label>
+                        <input class="form-control" id="mkMoi" type="password" name="matKhauMoi" minlength="6" autocomplete="new-password" required />
+                        <div class="form-text">Tối thiểu 6 ký tự.</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold" for="mkLai">Nhập lại mật khẩu mới</label>
+                        <input class="form-control" id="mkLai" type="password" name="nhapLai" minlength="6" autocomplete="new-password" required />
+                    </div>
+                    <div class="col-12"><button class="btn btn-primary" type="submit">Đổi mật khẩu</button></div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

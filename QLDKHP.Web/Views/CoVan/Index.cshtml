@@ -1,0 +1,165 @@
+@model TrangCoVan
+@{
+    ViewData["Title"] = "Cố vấn học tập";
+}
+
+<div class="d-flex flex-wrap align-items-end gap-2 mb-3">
+    <div>
+        <h1 class="page-title">Cố vấn học tập</h1>
+        <div class="text-muted">Theo dõi đăng ký học phần của lớp sinh hoạt bạn phụ trách · học kỳ hiện tại @(Model.MaHK.Length > 0 ? Model.MaHK : "—")</div>
+    </div>
+    <a class="btn btn-outline-primary ms-auto" asp-controller="DuyetHuy" asp-action="Index"><i class="bi bi-x-circle me-1"></i>Duyệt yêu cầu hủy đăng ký</a>
+</div>
+
+@if (Model.LopChon is null)
+{
+    <div class="panel"><div class="empty"><i class="bi bi-person-x"></i>Bạn chưa là cố vấn học tập của lớp sinh hoạt nào.</div></div>
+    return;
+}
+
+@if (Model.CacLop.Count > 1)
+{
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        @foreach (var l in Model.CacLop)
+        {
+            <a class="chip-filter text-decoration-none @(l.MaLopSH == Model.LopChon.MaLopSH ? "active" : "")" asp-action="Index" asp-route-lop="@l.MaLopSH">@l.MaLopSH<span class="count">@l.SoSV SV</span></a>
+        }
+    </div>
+}
+
+<div class="row g-3 mb-3">
+    <div class="col-6 col-xl-3"><div class="stat h-100"><div class="stat-label">Lớp sinh hoạt</div><div class="stat-value">@Model.LopChon.MaLopSH</div><div class="stat-sub">@Model.LopChon.TenLop</div></div></div>
+    <div class="col-6 col-xl-3"><div class="stat h-100"><div class="stat-label">Số sinh viên</div><div class="stat-value">@Model.SinhVien.Count</div><div class="stat-sub">Khóa @Model.LopChon.KhoaHoc</div></div></div>
+    <div class="col-6 col-xl-3"><div class="stat h-100"><div class="stat-label">Chưa đăng ký lớp nào</div><div class="stat-value">@Model.SoChuaDangKy</div><div class="stat-sub">sinh viên</div></div></div>
+    <div class="col-6 col-xl-3">
+        <div class="stat h-100">
+            <div class="stat-label">Chưa đủ tín chỉ tối thiểu</div>
+            <div class="stat-value">@(Model.Dot is null ? "—" : Model.SoChuaDuTC)</div>
+            <div class="stat-sub">@(Model.Dot is null ? "Khóa này chưa có đợt đăng ký" : $"Mức cho phép {Model.TCToiThieu}–{Model.TCToiDa} tín chỉ")</div>
+        </div>
+    </div>
+</div>
+
+<div class="panel">
+    <div class="panel-body border-bottom d-flex flex-wrap gap-2 align-items-center">
+        <div class="input-group" style="max-width:280px">
+            <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+            <input class="form-control" id="timSV" placeholder="Mã số hoặc họ tên sinh viên" />
+        </div>
+        <button class="chip-filter active" data-loc="">Tất cả<span class="count">@Model.SinhVien.Count</span></button>
+        <button class="chip-filter" data-loc="chua">Chưa đăng ký<span class="count">@Model.SoChuaDangKy</span></button>
+        <button class="chip-filter" data-loc="thieu">Chưa đủ TC tối thiểu<span class="count">@Model.SoChuaDuTC</span></button>
+        <button class="btn btn-primary ms-auto" id="nutNhac" @(Model.Dot is null || Model.SoChuaDuTC == 0 ? "disabled" : "")><i class="bi bi-bell me-1"></i>Nhắc sinh viên chưa đủ TC</button>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-app table-stack" id="bangSV">
+            <thead><tr><th style="width:36px"><input type="checkbox" class="form-check-input" id="chonHet" aria-label="Chọn tất cả"></th><th>Mã SV</th><th>Họ tên</th><th>Số lớp</th><th>Tín chỉ</th><th>So với mức tối thiểu</th><th class="text-end"></th></tr></thead>
+            <tbody>
+                @foreach (var s in Model.SinhVien)
+                {
+                    var thieu = Model.Dot is not null && s.SoTinChi < Model.TCToiThieu;
+                    var vuot = Model.Dot is not null && s.SoTinChi > Model.TCToiDa;
+                    <tr data-ma="@s.MaSV" data-chua="@(s.SoLop == 0 ? 1 : 0)" data-thieu="@(thieu ? 1 : 0)" data-tim="@($"{s.MaSV} {s.HoTen}".ToLowerInvariant())">
+                        <td class="td-chon"><input type="checkbox" class="form-check-input chon-sv" @(thieu ? "" : "disabled") aria-label="Chọn @s.HoTen"></td>
+                        <td class="fw-semibold text-nowrap td-main">@s.MaSV</td>
+                        <td data-label="Họ tên">@s.HoTen@if (s.BiKhoaDangKy) { <span class="tag tag-red ms-1">Bị khóa ĐK</span> }</td>
+                        <td data-label="Số lớp">@s.SoLop</td>
+                        <td data-label="Tín chỉ">@s.SoTinChi@(Model.Dot is null ? "" : $" / {Model.TCToiDa}")</td>
+                        <td data-label="So với mức tối thiểu">
+                            @if (Model.Dot is null) { <span class="tag tag-grey">Chưa có đợt</span> }
+                            else if (s.SoLop == 0) { <span class="tag tag-red">Chưa đăng ký</span> }
+                            else if (thieu) { <span class="tag tag-amber">Thiếu @(Model.TCToiThieu - s.SoTinChi) TC</span> }
+                            else if (vuot) { <span class="tag tag-red">Vượt mức tối đa</span> }
+                            else { <span class="tag tag-green">Đủ</span> }
+                        </td>
+                        <td class="text-end td-actions"><button class="btn btn-sm btn-outline-primary nut-ct" data-ma="@s.MaSV">Xem lớp đã đăng ký</button></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <div class="empty d-none" id="khongCoSV"><i class="bi bi-funnel"></i>Không có sinh viên nào khớp bộ lọc.</div>
+    </div>
+</div>
+
+<!-- Chi tiết đăng ký của một sinh viên -->
+<div class="modal fade" id="hopChiTiet" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title" id="ctTieuDe"></h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button></div>
+            <div class="modal-body" id="ctNoiDung"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Hộp nhắc nhở -->
+<div class="modal fade" id="hopNhac" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title">Gửi thông báo nhắc đăng ký</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button></div>
+            <div class="modal-body">
+                <p id="nhacTomTat" class="mb-2"></p>
+                <label class="form-label fw-semibold" for="nhacLoiNhan">Lời nhắn thêm (không bắt buộc)</label>
+                <textarea class="form-control" id="nhacLoiNhan" rows="3" maxlength="200"></textarea>
+            </div>
+            <div class="modal-footer"><button class="btn btn-light" data-bs-dismiss="modal">Hủy</button><button class="btn btn-primary" id="nhacGui">Gửi thông báo</button></div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+(() => {
+    const lop = @Json.Serialize(Model.LopChon.MaLopSH);
+    const dong = [...document.querySelectorAll('#bangSV tbody tr')];
+    let loc = '';
+    function loLoc() {
+        const q = document.getElementById('timSV').value.trim().toLowerCase();
+        let hien = 0;
+        dong.forEach(tr => {
+            const khop = (!q || tr.dataset.tim.includes(q)) && (loc === '' || (loc === 'chua' && tr.dataset.chua === '1') || (loc === 'thieu' && tr.dataset.thieu === '1'));
+            tr.classList.toggle('d-none', !khop);
+            if (khop) hien++;
+        });
+        document.getElementById('khongCoSV').classList.toggle('d-none', hien > 0);
+    }
+    document.getElementById('timSV').addEventListener('input', loLoc);
+    document.querySelectorAll('.chip-filter[data-loc]').forEach(b => b.addEventListener('click', () => {
+        document.querySelectorAll('.chip-filter[data-loc]').forEach(x => x.classList.remove('active'));
+        b.classList.add('active'); loc = b.dataset.loc; loLoc();
+    }));
+    document.getElementById('chonHet').addEventListener('change', e =>
+        document.querySelectorAll('.chon-sv:not(:disabled)').forEach(c => { if (!c.closest('tr').classList.contains('d-none')) c.checked = e.target.checked; }));
+
+    document.querySelectorAll('.nut-ct').forEach(b => b.addEventListener('click', async () => {
+        try {
+            const d = await api('/CoVan/ChiTiet', { maSV: b.dataset.ma });
+            if (!d.thanhCong) { toast(d.thongDiep, 'danger'); return; }
+            document.getElementById('ctTieuDe').textContent = `${d.hoTen} · ${d.maSV}`;
+            document.getElementById('ctNoiDung').innerHTML = d.lop.length === 0
+                ? '<div class="empty py-4"><i class="bi bi-inbox"></i>Sinh viên chưa đăng ký lớp học phần nào trong học kỳ này.</div>'
+                : `<div class="mb-2 text-muted">${d.lop.length} lớp · ${d.tongTinChi} tín chỉ</div><div class="table-responsive"><table class="table table-app"><thead><tr><th>Lớp</th><th>Học phần</th><th>TC</th><th>Giảng viên</th><th>Lịch</th><th>Trạng thái</th></tr></thead><tbody>` +
+                  d.lop.map(l => `<tr><td class="fw-semibold">${escapeHtml(l.maLHP)}</td><td>${escapeHtml(l.tenHP)}</td><td>${l.soTinChi}</td><td>${escapeHtml(l.gv ?? '—')}</td><td class="small">${escapeHtml(l.lich)}<div class="text-muted">${escapeHtml(l.phong)}</div></td><td><span class="tag ${l.choDuyetHuy ? 'tag-amber' : 'tag-green'}">${escapeHtml(l.trangThai)}</span></td></tr>`).join('') +
+                  '</tbody></table></div>';
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('hopChiTiet')).show();
+        } catch (e) { toast(e.message, 'danger'); }
+    }));
+
+    document.getElementById('nutNhac').addEventListener('click', () => {
+        const chon = [...document.querySelectorAll('.chon-sv:checked')].map(c => c.closest('tr').dataset.ma);
+        const tong = document.querySelectorAll('.chon-sv:not(:disabled)').length;
+        document.getElementById('nhacTomTat').textContent = chon.length > 0
+            ? `Gửi thông báo nhắc cho ${chon.length} sinh viên đã chọn.`
+            : `Chưa chọn ai: hệ thống sẽ nhắc tất cả ${tong} sinh viên chưa đủ tín chỉ tối thiểu.`;
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('hopNhac')).show();
+    });
+    document.getElementById('nhacGui').addEventListener('click', async () => {
+        const chon = [...document.querySelectorAll('.chon-sv:checked')].map(c => c.closest('tr').dataset.ma);
+        try {
+            const kq = await api('/CoVan/NhacNho', { maLopSH: lop, danhSachSV: chon.length ? chon : null, loiNhan: document.getElementById('nhacLoiNhan').value });
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('hopNhac')).hide();
+            toast(kq.thongDiep, kq.thanhCong ? 'success' : 'danger');
+        } catch (e) { toast(e.message, 'danger'); }
+    });
+})();
+</script>
+}

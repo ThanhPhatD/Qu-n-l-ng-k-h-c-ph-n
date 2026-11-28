@@ -1,0 +1,126 @@
+@using QLDKHP.Web.Controllers
+@model TrangCTDT
+@{
+    ViewData["Title"] = "Chương trình đào tạo";
+}
+
+<h1 class="page-title">Chương trình đào tạo</h1>
+<div class="text-muted mb-3">Gán hoặc bỏ học phần khỏi chương trình, đặt học kỳ gợi ý và tính bắt buộc / tự chọn.</div>
+
+<div class="row g-3 mb-3">
+    @foreach (var c in Model.DanhSach)
+    {
+        var chon = Model.Chon?.MaCTDT == c.MaCTDT;
+        <div class="col-md-6 col-xl-4">
+            <a asp-action="CTDT" asp-route-ma="@c.MaCTDT" class="text-decoration-none">
+                <div class="stat h-100 @(chon ? "ctdt-chon" : "")">
+                    <div class="stat-label">@c.MaCTDT · khóa @c.KhoaApDung</div>
+                    <div class="fw-semibold text-dark mt-1">@c.TenNganh</div>
+                    <div class="stat-sub">@c.SoHocPhan học phần · @c.TinChiCuaHP/@c.TongTinChi tín chỉ · @c.SoSV sinh viên</div>
+                </div>
+            </a>
+        </div>
+    }
+</div>
+
+@if (Model.Chon is null)
+{
+    <div class="panel"><div class="empty"><i class="bi bi-diagram-3"></i>Chưa có chương trình đào tạo nào.</div></div>
+    return;
+}
+
+<div class="panel">
+    <div class="panel-head">
+        <h2>@Model.Chon.TenNganh · @Model.Chon.MaCTDT</h2>
+        <button class="btn btn-primary btn-sm ms-auto" id="nutGan"><i class="bi bi-plus-lg me-1"></i>Gán học phần</button>
+    </div>
+    @if (Model.HocPhan.Count == 0)
+    {
+        <div class="empty"><i class="bi bi-inbox"></i>Chương trình chưa có học phần nào.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-app table-stack">
+                <thead><tr><th>Mã HP</th><th>Học phần</th><th>TC</th><th>Học kỳ gợi ý</th><th>Loại</th><th class="text-end">Thao tác</th></tr></thead>
+                <tbody>
+                    @foreach (var h in Model.HocPhan)
+                    {
+                        <tr>
+                            <td class="fw-semibold text-nowrap td-main">@h.MaHP</td>
+                            <td data-label="Học phần">@h.TenHP</td>
+                            <td data-label="Tín chỉ">@h.SoTinChi</td>
+                            <td data-label="Học kỳ gợi ý">@(h.HocKyGoiY?.ToString() ?? "—")</td>
+                            <td data-label="Loại"><span class="tag @(h.BatBuoc ? "tag-blue" : "tag-grey")">@(h.BatBuoc ? "Bắt buộc" : "Tự chọn")</span></td>
+                            <td class="text-end text-nowrap td-actions">
+                                <button class="btn btn-sm btn-light nut-sua" data-ma="@h.MaHP" data-ten="@h.TenHP" data-hk="@h.HocKyGoiY" data-bb="@(h.BatBuoc ? 1 : 0)">Sửa</button>
+                                <button class="btn btn-sm btn-light text-danger nut-bo" data-ma="@h.MaHP" data-ten="@h.TenHP">Bỏ khỏi CTĐT</button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<div class="modal fade" id="hopGan" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title" id="ganTieuDe">Gán học phần vào CTĐT</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button></div>
+            <div class="modal-body">
+                <div class="mb-3" id="ganChonHP">
+                    <label class="form-label fw-semibold" for="ganHP">Học phần</label>
+                    <select class="form-select" id="ganHP">
+                        <option value="">— Chọn học phần —</option>
+                        @foreach (var h in Model.UngVien) { <option value="@h.MaHP">@h.MaHP · @h.TenHP (@h.SoTinChi TC)</option> }
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold" for="ganHK">Học kỳ gợi ý (1–12, có thể để trống)</label>
+                    <input class="form-control" id="ganHK" type="number" min="1" max="12" />
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="ganBB" checked>
+                    <label class="form-check-label" for="ganBB">Học phần bắt buộc (bỏ chọn nếu tự chọn)</label>
+                </div>
+                <div class="text-danger small mt-2 d-none" id="ganLoi"></div>
+            </div>
+            <div class="modal-footer"><button class="btn btn-light" data-bs-dismiss="modal">Hủy</button><button class="btn btn-primary" id="ganLuu">Lưu</button></div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+(() => {
+    const $ = id => document.getElementById(id);
+    const maCTDT = @Json.Serialize(Model.Chon.MaCTDT);
+    let maHPSua = null;
+    function mo(d) {
+        maHPSua = d?.ma ?? null;
+        $('ganTieuDe').textContent = maHPSua ? `Sửa ${maHPSua} trong CTĐT` : 'Gán học phần vào CTĐT';
+        $('ganChonHP').classList.toggle('d-none', !!maHPSua);
+        $('ganHP').value = ''; $('ganHK').value = d?.hk ?? ''; $('ganBB').checked = d ? d.bb === '1' : true;
+        $('ganLoi').classList.add('d-none');
+        bootstrap.Modal.getOrCreateInstance($('hopGan')).show();
+    }
+    $('nutGan').addEventListener('click', () => mo(null));
+    document.querySelectorAll('.nut-sua').forEach(b => b.addEventListener('click', () => mo(b.dataset)));
+    $('ganLuu').addEventListener('click', async () => {
+        const ma = maHPSua ?? $('ganHP').value;
+        try {
+            const kq = await api('/HocPhan/LuuCTDT', { maCTDT, maHP: ma, hocKyGoiY: $('ganHK').value === '' ? null : parseInt($('ganHK').value), batBuoc: $('ganBB').checked });
+            if (kq.thanhCong) taiLai(); else { $('ganLoi').textContent = kq.thongDiep; $('ganLoi').classList.remove('d-none'); }
+        } catch (e) { toast(e.message, 'danger'); }
+    });
+    document.querySelectorAll('.nut-bo').forEach(b => b.addEventListener('click', async () => {
+        if (!await xacNhan({ tieuDe: 'Bỏ học phần khỏi CTĐT?', noiDung: `Bỏ <b>${escapeHtml(b.dataset.ten)}</b> khỏi chương trình ${escapeHtml(maCTDT)}? Học phần vẫn còn trong danh mục.`, nutDongY: 'Bỏ khỏi CTĐT', loaiNut: 'danger' })) return;
+        try {
+            const kq = await api('/HocPhan/BoCTDT', { maCTDT, maHP: b.dataset.ma });
+            if (kq.thanhCong) taiLai(); else toast(kq.thongDiep, 'danger');
+        } catch (e) { toast(e.message, 'danger'); }
+    }));
+})();
+</script>
+}
