@@ -1,0 +1,120 @@
+@model TrangThoiKhoaBieu
+@{
+    var t = Model;
+    var tuan1 = t.HocKy is null ? (DateTime?)null : DieuKhienThoiKhoaBieu.NgayDauTuan1(t.HocKy);
+    var buoiHienThi = t.Buoi.Where(b => t.Tuan is null || b.CoTrongTuan(t.Tuan.Value)).ToList();
+    var maLop = t.Buoi.Select(b => b.MaLHP).Distinct().ToList();
+    string Mau(string ma) => "m" + (maLop.IndexOf(ma) % 6);
+    string[] tenBuoi = { "Sáng", "Chiều", "Tối" };
+    var cacLop = t.Buoi.GroupBy(b => b.MaLHP).ToList();
+}
+
+<div class="trang-in trang-tkb">
+    <div class="in-dau d-none">
+        <div class="in-truong">TRƯỜNG ĐẠI HỌC THỦ DẦU MỘT</div>
+        <div class="in-tieu-de">@t.TieuDe.ToUpperInvariant()</div>
+    </div>
+
+    <div class="d-flex flex-wrap align-items-end gap-2 mb-3 khong-in">
+        <div>
+            <h1 class="page-title">@t.TieuDe</h1>
+            <div class="text-muted">@(t.HocKy?.Ten ?? "Chưa có học kỳ")</div>
+        </div>
+        <div class="ms-auto d-flex flex-wrap gap-2">
+            <button class="btn btn-primary" type="button" onclick="window.print()"><i class="bi bi-printer me-1"></i>In</button>
+            <a class="btn btn-outline-primary" asp-action="@t.ActionCsv"><i class="bi bi-file-earmark-spreadsheet me-1"></i>Tải CSV</a>
+            <a class="btn btn-outline-primary" asp-action="@t.ActionIcs"><i class="bi bi-calendar-plus me-1"></i>Tải .ics</a>
+        </div>
+    </div>
+
+    <div class="in-thong-tin">
+        <div><b>@t.TenNguoi</b> · @t.MaNguoi@(t.Phu is null ? "" : " · " + t.Phu)</div>
+        <div>@t.HocKy?.Ten@(t.HocKy is null ? "" : $" · từ {t.HocKy.NgayBatDau:dd/MM/yyyy}")@(t.Tuan is null ? " · tất cả các tuần" : $" · tuần {t.Tuan} ({tuan1!.Value.AddDays((t.Tuan.Value - 1) * 7):dd/MM} – {tuan1.Value.AddDays((t.Tuan.Value - 1) * 7 + 6):dd/MM/yyyy})")</div>
+    </div>
+
+    <form method="get" class="d-flex flex-wrap gap-2 align-items-center mb-3 khong-in">
+        <label class="small text-muted" for="chonTuan">Xem theo tuần</label>
+        <select class="form-select" style="max-width:260px" id="chonTuan" name="tuan" onchange="this.form.submit()">
+            <option value="">Tất cả các tuần</option>
+            @for (var w = 1; w <= t.SoTuanToiDa; w++)
+            {
+                <option value="@w" selected="@(t.Tuan == w)">Tuần @w@(tuan1 is null ? "" : $" ({tuan1.Value.AddDays((w - 1) * 7):dd/MM})")</option>
+            }
+        </select>
+    </form>
+
+    @if (t.Buoi.Count == 0)
+    {
+        <div class="panel khong-in"><div class="empty"><i class="bi bi-calendar-x"></i>Chưa có lịch học trong học kỳ này.</div></div>
+    }
+    else
+    {
+        <div class="panel mb-3">
+            <div class="table-responsive">
+                <table class="tkb3">
+                    <thead>
+                        <tr>
+                            <th class="tkb3-tiet">Tiết</th>
+                            @for (var d = 2; d <= 8; d++) { <th>@DieuKhienThoiKhoaBieu.TenThu(d)</th> }
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (var tiet = 1; tiet <= 15; tiet++)
+                        {
+                            <tr class="@(tiet % 5 == 1 && tiet > 1 ? "tkb3-ngat" : "")">
+                                <th class="tkb3-tiet">
+                                    <span>@tiet</span><small>@DieuKhienThoiKhoaBieu.Gio(DieuKhienThoiKhoaBieu.GioBatDau(tiet))</small>
+                                    @if (tiet % 5 == 1) { <em>@tenBuoi[(tiet - 1) / 5]</em> }
+                                </th>
+                                @for (var d = 2; d <= 8; d++)
+                                {
+                                    <td>
+                                        @foreach (var b in buoiHienThi.Where(b => b.Thu == d && b.TietBatDau <= tiet && tiet <= b.TietKetThuc))
+                                        {
+                                            if (b.TietBatDau == tiet)
+                                            {
+                                                <div class="tkb3-item @Mau(b.MaLHP) dau" title="@b.TenHP – tiết @b.TietBatDau–@b.TietKetThuc, tuần @b.TuanBatDau–@b.TuanKetThuc">
+                                                    <b>@b.TenHP</b>@b.MaLHP · P.@b.MaPhong
+                                                    @if (t.Tuan is null) { <span class="tkb3-tuan">tuần @b.TuanBatDau–@b.TuanKetThuc</span> }
+                                                </div>
+                                            }
+                                            else
+                                            {
+                                                <div class="tkb3-item @Mau(b.MaLHP) tiep"></div>
+                                            }
+                                        }
+                                    </td>
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="small text-muted mb-3">Giờ tiết quy ước: tiết 1 bắt đầu @DieuKhienThoiKhoaBieu.Gio(DieuKhienThoiKhoaBieu.GioTiet1), mỗi tiết @DieuKhienThoiKhoaBieu.PhutMoiTiet phút, các tiết liền nhau. Thời khóa biểu ghép từ lịch học, không lưu riêng.</div>
+
+        <div class="panel">
+            <div class="panel-head"><h2>Danh sách lớp</h2><span class="tag tag-grey ms-auto">@cacLop.Count lớp</span></div>
+            <div class="table-responsive">
+                <table class="table table-app table-stack">
+                    <thead><tr><th>Mã lớp</th><th>Học phần</th><th>TC</th><th>Lịch học</th><th>Phòng</th><th>Giảng viên</th><th>Tuần</th></tr></thead>
+                    <tbody>
+                        @foreach (var g in cacLop)
+                        {
+                            <tr>
+                                <td class="td-main fw-semibold">@g.Key</td>
+                                <td data-label="Học phần">@g.First().TenHP</td>
+                                <td data-label="Tín chỉ">@g.First().SoTinChi</td>
+                                <td data-label="Lịch học">@string.Join("; ", g.Select(b => $"{DieuKhienThoiKhoaBieu.TenThu(b.Thu)}, tiết {b.TietBatDau}–{b.TietKetThuc} ({DieuKhienThoiKhoaBieu.Gio(DieuKhienThoiKhoaBieu.GioBatDau(b.TietBatDau))}–{DieuKhienThoiKhoaBieu.Gio(DieuKhienThoiKhoaBieu.GioKetThuc(b.TietBatDau, b.SoTiet))})"))</td>
+                                <td data-label="Phòng">@string.Join(", ", g.Select(b => b.MaPhong).Distinct())</td>
+                                <td data-label="Giảng viên">@g.First().TenGV</td>
+                                <td data-label="Tuần">@string.Join("; ", g.Select(b => $"{b.TuanBatDau}–{b.TuanKetThuc}").Distinct())</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+    <div class="in-chan d-none">Ngày in: @DateTime.Now.ToString("HH:mm dd/MM/yyyy")</div>
+</div>

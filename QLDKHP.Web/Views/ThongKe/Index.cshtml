@@ -1,0 +1,199 @@
+@model TrangThongKe
+@{
+    ViewData["Title"] = "Thống kê, báo cáo";
+    var t = Model;
+    var loc = t.TrangThaiLoc;
+    var trangThai = new[] { TrangThaiLHP.ChoCongBo, TrangThaiLHP.DangMo, TrangThaiLHP.DongDangKy, TrangThaiLHP.DaChot, TrangThaiLHP.DangGiangDay, TrangThaiLHP.DaKetThuc, TrangThaiLHP.DaHuy, TrangThaiLHP.DaGhep };
+    string MauTiLe(double p) => p >= 100 ? "full" : p >= 80 ? "warn" : "";
+    string Excel(string loai) => Url.Action("Excel", new { loai, trangThai = string.IsNullOrEmpty(loc) ? null : loc, khoa = t.KhoaLoc })!;
+    var toiDaLopSH = t.LopSH.Count == 0 ? 1 : t.LopSH.Max(n => n.SinhVien.Count);
+}
+
+<div class="d-flex flex-wrap align-items-end gap-2 mb-3">
+    <div>
+        <h1 class="page-title">Thống kê, báo cáo</h1>
+        <div class="text-muted">@(t.HocKy?.Ten ?? "Chưa có học kỳ")@(t.HocKy is null ? "" : $" · {t.HocKy.NgayBatDau:dd/MM/yyyy} – {t.HocKy.NgayKetThuc:dd/MM/yyyy}")</div>
+    </div>
+</div>
+
+@if (t.HocKy is null)
+{
+    <div class="panel"><div class="empty"><i class="bi bi-bar-chart"></i>Chưa có học kỳ để thống kê.</div></div>
+}
+else
+{
+    <!-- Bộ lọc -->
+    <form method="get" class="panel panel-body d-flex flex-wrap gap-2 align-items-end mb-3">
+        <div>
+            <label class="form-label small mb-1" for="locTrangThai">Trạng thái lớp học phần</label>
+            <select class="form-select" id="locTrangThai" name="trangThai">
+                <option value="" selected="@(loc == "")">Đang hoạt động (trừ lớp đã hủy, đã ghép)</option>
+                <option value="ALL" selected="@(loc == "ALL")">Mọi trạng thái</option>
+                @foreach (var s in trangThai) { <option value="@s" selected="@(loc == s)">@TrangThaiLHP.Ten(s)</option> }
+            </select>
+        </div>
+        <div>
+            <label class="form-label small mb-1" for="locKhoa">Khóa (cho mục sinh viên chưa đủ tín chỉ)</label>
+            <select class="form-select" id="locKhoa" name="khoa">
+                <option value="">Mọi khóa có đợt đăng ký</option>
+                @foreach (var k in t.Dot.Select(d => d.KhoaApDung).Distinct().OrderBy(x => x)) { <option value="@k" selected="@(t.KhoaLoc == k)">Khóa @k</option> }
+            </select>
+        </div>
+        <button class="btn btn-primary" type="submit"><i class="bi bi-funnel me-1"></i>Lọc</button>
+    </form>
+
+    <!-- (c) Số liệu tổng -->
+    <div class="d3-stats mb-3">
+        <div class="stat"><div class="stat-label">Lượt đăng ký còn hiệu lực</div><div class="stat-value">@t.Tong.LuotDangKy.ToString("N0")</div></div>
+        <div class="stat"><div class="stat-label">Sinh viên đã đăng ký</div><div class="stat-value">@t.Tong.SoSinhVienDaDangKy <span class="fs-6 text-muted fw-normal">/ @t.Tong.TongSinhVien</span></div></div>
+        <div class="stat"><div class="stat-label">Yêu cầu hủy chờ duyệt</div><div class="stat-value">@t.Tong.ChoDuyetHuy</div></div>
+        <div class="stat"><div class="stat-label">Yêu cầu mở lớp chờ xử lý</div><div class="stat-value">@t.Tong.YeuCauMoLopCho</div></div>
+        <div class="stat"><div class="stat-label">Sinh viên chưa đủ tín chỉ</div><div class="stat-value">@t.SoSVThieu</div></div>
+    </div>
+    <div class="text-end mb-3"><a class="btn btn-sm btn-outline-primary" href="@Excel("tong")"><i class="bi bi-file-earmark-spreadsheet me-1"></i>Tải số liệu tổng</a></div>
+
+    <!-- (a) Theo học phần -->
+    <div class="panel mb-3">
+        <div class="panel-head flex-wrap">
+            <h2>Sĩ số gộp theo học phần</h2><span class="tag tag-grey">@t.HocPhan.Count học phần</span>
+            <a class="btn btn-sm btn-outline-primary ms-auto" href="@Excel("hocphan")"><i class="bi bi-file-earmark-spreadsheet me-1"></i>Tải Excel</a>
+        </div>
+        @if (t.HocPhan.Count == 0)
+        {
+            <div class="empty"><i class="bi bi-journal-x"></i>Không có lớp nào ở trạng thái đã chọn.</div>
+        }
+        else
+        {
+            <div class="panel-body d3-bars" aria-label="Biểu đồ tỉ lệ lấp đầy theo học phần">
+                @foreach (var h in t.HocPhan.OrderByDescending(x => x.TiLe))
+                {
+                    <div class="d3-bar-row" title="@h.TenHP: @h.DaDangKy/@h.TongCho">
+                        <div class="d3-bar-label">@h.TenHP</div>
+                        <div class="d3-bar-track"><span class="@MauTiLe(h.TiLe)" style="width:@(Math.Min(100, h.TiLe).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))%"></span></div>
+                        <div class="d3-bar-val">@h.TiLe.ToString("0.#")%</div>
+                    </div>
+                }
+            </div>
+            <div class="table-responsive border-top">
+                <table class="table table-app table-stack">
+                    <thead><tr><th>Mã HP</th><th>Học phần</th><th>TC</th><th>Số lớp</th><th>Tổng chỗ</th><th>Đã ĐK</th><th>Tỉ lệ lấp đầy</th><th>Lớp thiếu sĩ số</th></tr></thead>
+                    <tbody>
+                        @foreach (var h in t.HocPhan)
+                        {
+                            <tr>
+                                <td class="td-main">@h.MaHP</td>
+                                <td data-label="Học phần">@h.TenHP</td>
+                                <td data-label="Tín chỉ">@h.SoTinChi</td>
+                                <td data-label="Số lớp">@h.SoLop</td>
+                                <td data-label="Tổng chỗ">@h.TongCho</td>
+                                <td data-label="Đã đăng ký">@h.DaDangKy</td>
+                                <td data-label="Tỉ lệ" class="seat">@h.TiLe.ToString("0.#")%<div class="seat-bar @MauTiLe(h.TiLe)"><span style="width:@(Math.Min(100, h.TiLe).ToString("0", System.Globalization.CultureInfo.InvariantCulture))%"></span></div></td>
+                                <td data-label="Lớp thiếu sĩ số">@if (h.LopThieuSiSo > 0) { <span class="tag tag-amber">@h.LopThieuSiSo lớp</span> } else { <span class="text-muted">–</span> }</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+
+    <!-- (a) Theo lớp học phần -->
+    <div class="panel mb-3">
+        <div class="panel-head flex-wrap">
+            <h2>Sĩ số theo lớp học phần</h2><span class="tag tag-grey">@t.Lop.Count lớp</span>
+            @if (t.Lop.Any(d => d.Thieu)) { <span class="tag tag-amber">@t.Lop.Count(d => d.Thieu) lớp thiếu sĩ số tối thiểu</span> }
+            <a class="btn btn-sm btn-outline-primary ms-auto" href="@Excel("lop")"><i class="bi bi-file-earmark-spreadsheet me-1"></i>Tải Excel</a>
+        </div>
+        @if (t.Lop.Count == 0)
+        {
+            <div class="empty"><i class="bi bi-journal-x"></i>Không có lớp nào ở trạng thái đã chọn.</div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-app table-stack">
+                    <thead><tr><th>Mã lớp</th><th>Học phần</th><th>Giảng viên</th><th>Trạng thái</th><th>Tối thiểu</th><th>Đã ĐK / tối đa</th><th>Lấp đầy</th></tr></thead>
+                    <tbody>
+                        @foreach (var d in t.Lop)
+                        {
+                            <tr class="@(d.Thieu ? "d3-thieu" : "")">
+                                <td class="td-main">@d.Lop.MaLHP</td>
+                                <td data-label="Học phần">@d.Lop.TenHP</td>
+                                <td data-label="Giảng viên">@(d.Lop.TenGV ?? "Chưa phân công")</td>
+                                <td data-label="Trạng thái"><span class="tag @(d.Lop.TrangThai == TrangThaiLHP.DangMo ? "tag-green" : d.Lop.TrangThai is TrangThaiLHP.DaHuy ? "tag-red" : "tag-grey")">@d.Lop.TenTrangThai</span></td>
+                                <td data-label="Sĩ số tối thiểu">@d.Lop.SiSoToiThieu @if (d.Thieu) { <span class="tag tag-amber ms-1">Thiếu</span> }</td>
+                                <td data-label="Đã ĐK / tối đa" class="fw-semibold">@d.Lop.SiSoHienTai<span class="text-muted fw-normal">/@d.Lop.SiSoToiDa</span></td>
+                                <td data-label="Lấp đầy" class="seat">@d.TiLe.ToString("0.#")%<div class="seat-bar @MauTiLe(d.TiLe)"><span style="width:@(Math.Min(100, d.TiLe).ToString("0", System.Globalization.CultureInfo.InvariantCulture))%"></span></div></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+
+    <!-- (b) Sinh viên chưa đủ tín chỉ -->
+    <div class="panel mb-3">
+        <div class="panel-head flex-wrap">
+            <h2>Sinh viên chưa đăng ký hoặc chưa đủ tín chỉ tối thiểu</h2>
+            <span class="tag @(t.SoSVThieu > 0 ? "tag-amber" : "tag-green")">@t.SoSVThieu sinh viên</span>
+            <a class="btn btn-sm btn-outline-primary ms-auto" href="@Excel("sinhvien")"><i class="bi bi-file-earmark-spreadsheet me-1"></i>Tải Excel</a>
+        </div>
+        <div class="panel-body small text-muted pb-0">
+            @if (t.Dot.Count == 0) { <span>Học kỳ chưa có đợt đăng ký nào.</span> }
+            else { <span>Theo mức tối thiểu của đợt: @string.Join("; ", t.Dot.Select(d => $"khóa {d.KhoaApDung} – {d.TinChiToiThieu} tín chỉ")). Đăng ký chờ duyệt hủy vẫn được tính.</span> }
+        </div>
+        @if (t.LopSH.Count == 0)
+        {
+            <div class="empty"><i class="bi bi-emoji-smile"></i>Mọi sinh viên thuộc các khóa đang có đợt đều đã đủ tín chỉ tối thiểu.</div>
+        }
+        else
+        {
+            <div class="panel-body d3-bars" aria-label="Biểu đồ số sinh viên thiếu theo lớp sinh hoạt">
+                @foreach (var n in t.LopSH)
+                {
+                    <div class="d3-bar-row">
+                        <div class="d3-bar-label">@n.MaLopSH</div>
+                        <div class="d3-bar-track"><span class="warn" style="width:@((n.SinhVien.Count * 100 / toiDaLopSH).ToString())%"></span></div>
+                        <div class="d3-bar-val">@n.SinhVien.Count@(n.TongSV > 0 ? $"/{n.TongSV}" : "")</div>
+                    </div>
+                }
+            </div>
+            <div class="accordion accordion-flush border-top" id="dsLopSH">
+                @for (var i = 0; i < t.LopSH.Count; i++)
+                {
+                    var n = t.LopSH[i];
+                    <div class="accordion-item">
+                        <h3 class="accordion-header">
+                            <button class="accordion-button @(i == 0 ? "" : "collapsed")" type="button" data-bs-toggle="collapse" data-bs-target="#lsh@(i)">
+                                <span class="fw-semibold me-2">@n.MaLopSH</span>
+                                <span class="tag tag-amber">@n.SinhVien.Count sinh viên thiếu</span>
+                                @if (n.TongSV > 0) { <span class="text-muted small ms-2">trên tổng @n.TongSV sinh viên của lớp</span> }
+                            </button>
+                        </h3>
+                        <div id="lsh@(i)" class="accordion-collapse collapse @(i == 0 ? "show" : "")" data-bs-parent="#dsLopSH">
+                            <div class="table-responsive">
+                                <table class="table table-app table-stack">
+                                    <thead><tr><th>MSSV</th><th>Họ và tên</th><th>Số lớp đã ĐK</th><th>Tín chỉ đã ĐK</th><th>Tối thiểu</th><th>Còn thiếu</th></tr></thead>
+                                    <tbody>
+                                        @foreach (var s in n.SinhVien)
+                                        {
+                                            <tr>
+                                                <td class="td-main">@s.MaSV</td>
+                                                <td data-label="Họ và tên">@s.HoTen</td>
+                                                <td data-label="Số lớp">@s.SoLop</td>
+                                                <td data-label="Tín chỉ đã ĐK">@s.TongTinChi</td>
+                                                <td data-label="Tối thiểu">@s.TinChiToiThieu</td>
+                                                <td data-label="Còn thiếu"><span class="tag @(s.TongTinChi == 0 ? "tag-red" : "tag-amber")">@s.ConThieu</span></td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+}
