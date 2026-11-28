@@ -24,7 +24,8 @@ Lần chạy đầu, ứng dụng tự tạo CSDL `DKHP_Nhom2_App`, chạy `QLDK
 |---|---|---|
 | Sinh viên | `2424802010069`, `2424802010011`, `2424802010301`, `2424802010282`, `2424802010395` | 5 thành viên nhóm, đã đạt 3 học phần nền tảng |
 | Phòng Đào tạo | `pdt01` | |
-| Giảng viên | `gv01`, `gv02`, `gv03` | |
+| Giảng viên | `gv01`, `gv02`, `gv03` | `gv01`, `gv03` là cố vấn học tập |
+| Quản trị | `admin` | |
 
 ## Ba màn hình, ứng với wireframe trong báo cáo
 
@@ -81,7 +82,7 @@ Các mục mới nằm trên thanh chức năng dưới thanh menu, hiện theo 
 | 2 | Tài khoản cá nhân, đổi email, đổi mật khẩu (UC02) | `/TaiKhoan` | mọi vai trò |
 | 2 | Theo dõi đăng ký lớp cố vấn, nhắc SV chưa đủ tín chỉ (UC08) | `/CoVan` | CVHT |
 | 2 | Học phần, điều kiện tiên quyết, CTĐT, nhập CSV (UC09) | `/HocPhan` | PĐT, quản trị |
-| 2 | Quản trị tài khoản, nhật ký, sao lưu (UC13) | `/QuanTri` | quản trị |
+| 2 | Quản trị tài khoản (tạo, khóa, đặt lại mật khẩu, đổi vai trò), nhật ký, sao lưu và phục hồi (UC13) | `/QuanTri` | quản trị |
 | 3 | Thống kê sĩ số, SV chưa đủ tín chỉ, xuất CSV (UC12) | `/ThongKe` | PĐT, quản trị |
 | 3 | In phiếu đăng ký; TKB tuần, xuất CSV/ICS (UC04, UC05) | `/InAn/PhieuDangKy`, `/ThoiKhoaBieu` | SV |
 | 3 | Lịch giảng dạy (UC07) | `/ThoiKhoaBieu/GiangVien` | GV |
@@ -89,3 +90,20 @@ Các mục mới nằm trên thanh chức năng dưới thanh menu, hiện theo 
 
 Mã mới nằm trong file riêng của từng đợt (`*Dot1/2/3*`, `Services/MoRong/DichVuDot*.cs`, `Views/Shared/_MenuDot*.cshtml`, `wwwroot/css/dot*.css`).
 Script trong `Database/NangCap/` chạy mỗi lần khởi động (chạy lại không lỗi); `Dot1_DuLieuDemo.sql` tạo sẵn 3 yêu cầu hủy chờ duyệt để demo.
+
+## Kiểm thử tự động
+
+Dự án `QLDKHP.Tests` (xUnit) kiểm thử đăng ký, hủy đăng ký và duyệt yêu cầu hủy:
+
+- Kiểm thử đơn vị (`DangKyTests`, `HuyDangKyTests`, `DuyetHuyTests`, `QuyTacThucTheTests`): lớp điều khiển chạy với repository giả (NSubstitute), không cần CSDL.
+- Kiểm thử tích hợp (`TichHop/`): chạy qua repository và thủ tục `sp_GiuChoVaDangKy`, `sp_HuyDangKy` thật. Mỗi lớp kiểm thử tự tạo CSDL `DKHP_KiemThu_xxxx` bằng `DbInitializer` rồi xóa khi xong. Máy chủ mặc định `localhost` (đăng nhập Windows), đổi bằng biến môi trường `QLDKHP_TEST_SQL`. Không kết nối được SQL Server thì các bài này được bỏ qua (Skipped).
+
+```
+dotnet test                                  # tất cả
+dotnet test --filter "Loai!=TichHop"         # chỉ kiểm thử đơn vị
+```
+
+## Tài liệu thiết kế
+
+Thư mục `TaiLieu/`: biểu đồ lớp, biểu đồ tuần tự (Mermaid, kèm bản PlantUML trong `TaiLieu/plantuml`), thiết kế CSDL,
+mô tả màn hình kèm ảnh chụp (`TaiLieu/AnhManHinh`) và kết quả kiểm thử, khớp với mã nguồn hiện tại.
