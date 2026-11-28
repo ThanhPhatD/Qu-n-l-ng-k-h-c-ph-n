@@ -22,6 +22,8 @@ public class LopNhap
     public short SiSoToiThieu { get; set; }
     public List<LichNhap> Lich { get; set; } = new();
     public int? MaYC { get; set; }
+    /// <summary>Khi sửa lớp: mã lớp đang sửa, để bỏ qua chính nó lúc dò trùng phòng, trùng lịch giảng viên.</summary>
+    public string? MaLHP { get; set; }
 }
 
 public class LuaChonGhep
@@ -78,7 +80,7 @@ public class DieuKhienLopHocPhan(
         var maHK = await danhMuc.HocKyHienTai() ?? "";
         var phong = (await danhMuc.Phong()).ToDictionary(p => p.MaPhong);
         var lopKhac = (await lopRepo.DanhSachTheoHocKy(maHK))
-            .Where(l => l.TrangThai is not (TrangThaiLHP.DaHuy or TrangThaiLHP.DaGhep)).ToList();
+            .Where(l => l.TrangThai is not (TrangThaiLHP.DaHuy or TrangThaiLHP.DaGhep) && l.MaLHP != nhap.MaLHP).ToList();
 
         for (var i = 0; i < nhap.Lich.Count; i++)
         {

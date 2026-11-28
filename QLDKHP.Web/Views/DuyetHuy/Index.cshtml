@@ -1,0 +1,122 @@
+@model TrangDuyetHuy
+@{
+    ViewData["Title"] = "Duyệt yêu cầu hủy";
+    var nhomLop = Model.YeuCau.GroupBy(y => y.MaLopSH).OrderBy(g => g.Key).ToList();
+    var duoiToiThieu = Model.YeuCau.Count(y => y.TinChiToiThieu is { } m && y.TinChiSauHuy < m);
+}
+
+<div class="d-flex flex-wrap align-items-end gap-2 mb-3">
+    <div>
+        <h1 class="page-title">Duyệt yêu cầu hủy đăng ký</h1>
+        <div class="text-muted">
+            Học kỳ @(Model.MaHK.Length > 0 ? Model.MaHK[^1] : '?') ·
+            @(Model.LopCoVan is null ? "Tất cả lớp sinh hoạt" : "Lớp cố vấn: " + string.Join(", ", Model.LopCoVan))
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat h-100">
+            <div class="stat-label">Đang chờ duyệt</div>
+            <div class="stat-value">@Model.YeuCau.Count</div>
+            <div class="stat-sub">yêu cầu hủy lớp học phần</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat h-100">
+            <div class="stat-label">Dưới mức tối thiểu</div>
+            <div class="stat-value">@duoiToiThieu</div>
+            <div class="stat-sub">nếu duyệt, sinh viên còn ít tín chỉ hơn mức của đợt</div>
+        </div>
+    </div>
+    <div class="col-xl-6">
+        <div class="stat h-100 small">
+            <div class="stat-label mb-1">Quy tắc</div>
+            Sinh viên hủy trong thời gian điều chỉnh mà số tín chỉ còn lại dưới mức tối thiểu thì phải gửi yêu cầu (UC04.2 luồng 5a).
+            <b>Duyệt</b>: hủy đăng ký và trả chỗ cho lớp. <b>Từ chối</b>: sinh viên tiếp tục học lớp đó. Sinh viên nhận thông báo trong cả hai trường hợp.
+        </div>
+    </div>
+</div>
+
+<div class="panel">
+    <div class="panel-head">
+        <h2><i class="bi bi-inbox me-2 text-primary"></i>Yêu cầu đang chờ</h2>
+        @if (nhomLop.Count > 1)
+        {
+            <select class="form-select form-select-sm ms-auto" id="locLopSH" style="max-width:220px" aria-label="Lọc theo lớp sinh hoạt">
+                <option value="">Mọi lớp sinh hoạt</option>
+                @foreach (var g in nhomLop) { <option value="@g.Key">@g.Key (@g.Count())</option> }
+            </select>
+        }
+    </div>
+    @if (Model.YeuCau.Count == 0)
+    {
+        <div class="empty"><i class="bi bi-check2-circle"></i>Không có yêu cầu hủy nào đang chờ duyệt.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-app table-stack" id="bangYeuCau">
+                <thead><tr><th>Sinh viên</th><th>Lớp học phần</th><th>Lý do</th><th>Tín chỉ</th><th>Lớp</th><th class="text-end">Xử lý</th></tr></thead>
+                <tbody>
+                    @foreach (var y in Model.YeuCau)
+                    {
+                        var duoi = y.TinChiToiThieu is { } m && y.TinChiSauHuy < m;
+                        <tr data-lopsh="@y.MaLopSH">
+                            <td class="td-main">@y.HoTenSV<div class="small text-muted">@y.MaSV · @y.MaLopSH</div></td>
+                            <td data-label="Lớp học phần">@y.TenHP<div class="small text-muted">@y.MaLHP · @y.SoTinChi TC · ĐK @y.ThoiDiemDangKy.ToString("dd/MM HH:mm")</div></td>
+                            <td data-label="Lý do" class="small">@(string.IsNullOrWhiteSpace(y.LyDoHuy) ? "—" : y.LyDoHuy)</td>
+                            <td data-label="Tín chỉ" class="text-nowrap">
+                                @y.TongTinChi → <b class="@(duoi ? "text-danger" : "")">@y.TinChiSauHuy</b>
+                                @if (y.TinChiToiThieu is { } toiThieu) { <div class="small text-muted">tối thiểu @toiThieu</div> }
+                            </td>
+                            <td data-label="Trạng thái lớp"><span class="tag tag-grey">@TrangThaiLHP.Ten(y.TrangThaiLop)</span></td>
+                            <td class="text-end text-nowrap td-actions">
+                                <button class="btn btn-sm btn-primary nut-duyet" data-dk="@y.MaDK" data-sv="@y.HoTenSV" data-lop="@y.MaLHP" data-sau="@y.TinChiSauHuy" data-duoi="@(duoi ? 1 : 0)">Duyệt hủy</button>
+                                <button class="btn btn-sm btn-light nut-tu-choi-huy" data-dk="@y.MaDK" data-sv="@y.HoTenSV" data-lop="@y.MaLHP">Từ chối</button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        document.getElementById('locLopSH')?.addEventListener('change', e => {
+            document.querySelectorAll('#bangYeuCau tbody tr').forEach(tr => tr.classList.toggle('d-none', !!e.target.value && tr.dataset.lopsh !== e.target.value));
+        });
+
+        async function xuLy(maDK, duyet, lyDo) {
+            try {
+                const kq = await api('/DuyetHuy/XuLy', { maDK, duyet, lyDo });
+                if (kq.thanhCong) taiLai(); else toast(kq.thongDiep, 'danger');
+            } catch (e) { toast(e.message, 'danger'); }
+        }
+
+        document.querySelectorAll('.nut-duyet').forEach(n => n.addEventListener('click', async () => {
+            const canhBao = n.dataset.duoi === '1' ? `<p class="mb-0 text-danger small">Sau khi hủy, sinh viên chỉ còn ${n.dataset.sau} tín chỉ, dưới mức tối thiểu của đợt.</p>` : '';
+            if (!await xacNhan({
+                tieuDe: 'Duyệt yêu cầu hủy',
+                noiDung: `<p>Hủy đăng ký lớp <b>${escapeHtml(n.dataset.lop)}</b> của <b>${escapeHtml(n.dataset.sv)}</b> và trả chỗ cho lớp?</p>${canhBao}`,
+                nutDongY: 'Duyệt hủy', loaiNut: 'primary'
+            })) return;
+            xuLy(+n.dataset.dk, true, null);
+        }));
+
+        document.querySelectorAll('.nut-tu-choi-huy').forEach(n => n.addEventListener('click', async () => {
+            const ok = await xacNhan({
+                tieuDe: 'Từ chối yêu cầu hủy',
+                noiDung: `<p><b>${escapeHtml(n.dataset.sv)}</b> sẽ tiếp tục học lớp <b>${escapeHtml(n.dataset.lop)}</b>.</p>
+                    <label class="form-label small fw-semibold" for="lyDoTuChoiHuy">Lý do gửi cho sinh viên (không bắt buộc)</label>
+                    <textarea class="form-control" id="lyDoTuChoiHuy" rows="2" maxlength="300"></textarea>`,
+                nutDongY: 'Từ chối', loaiNut: 'danger'
+            });
+            if (!ok) return;
+            xuLy(+n.dataset.dk, false, document.getElementById('lyDoTuChoiHuy')?.value ?? '');
+        }));
+    </script>
+}

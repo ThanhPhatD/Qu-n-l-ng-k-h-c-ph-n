@@ -1,1 +1,8 @@
 /* CSS riêng của Đợt 1. Chỉ luồng Đợt 1 sửa file này. */
+.subnav-badge { background: var(--red); color: #fff; border-radius: 9px; min-width: 18px; height: 18px; padding: 0 5px; font-size: .7rem; line-height: 18px; font-weight: 600; text-align: center; }
+
+/* Hộp thoại sửa lớp: lịch bị khóa khi lớp đã chốt (chỉ đổi giảng viên) */
+#mlLich.lich-khoa { opacity: .6; }
+
+/* Dòng được trỏ tới từ trang Quản lý lớp (Thiết lập đợt → #dot-<mã>) */
+tr.dong-noi-bat > td { background: var(--amber-soft) !important; }

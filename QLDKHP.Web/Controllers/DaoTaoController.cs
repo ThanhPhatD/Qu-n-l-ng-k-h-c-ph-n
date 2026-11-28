@@ -13,7 +13,7 @@ public record YeuCauXemGhep(string MaLHP);
 
 /// <summary>Lớp biên GiaoDienQuanLyLop + GiaoDienLopHocPhan (WF4, WF3): mở lớp và ghép lớp làm trong hộp thoại.</summary>
 [Authorize(Roles = VaiTro.ChuyenVien + "," + VaiTro.QuanTri)]
-public class DaoTaoController(DieuKhienLopHocPhan dieuKhien) : Controller
+public class DaoTaoController(DieuKhienLopHocPhan dieuKhien, DieuKhienSuaLop suaLop, DieuKhienDotDangKy dotDangKy) : Controller
 {
     private string Nguoi => User.Identity!.Name!;
     private string? Ip => HttpContext.Connection.RemoteIpAddress?.ToString();
@@ -63,7 +63,14 @@ public class DaoTaoController(DieuKhienLopHocPhan dieuKhien) : Controller
     public async Task<IActionResult> Ghep([FromBody] YeuCauGhep yc) => KetQua(await dieuKhien.GhepLop(yc.Nguon, yc.Dich, Nguoi, Ip));
 
     [HttpPost]
-    public async Task<IActionResult> Dot([FromBody] YeuCauDot yc) => KetQua(await dieuKhien.DoiTrangThaiDot(yc.MaDot, yc.Mo, Nguoi, Ip));
+    public async Task<IActionResult> Dot([FromBody] YeuCauDot yc) => KetQua(await dotDangKy.DoiTrangThai(yc.MaDot, yc.Mo, Nguoi, Ip));
+
+    /// <summary>UC10 – Sửa lớp, phân công lại giảng viên: kiểm tra trước khi lưu.</summary>
+    [HttpPost]
+    public async Task<IActionResult> KiemTraSua([FromBody] LopNhap nhap) => Json(await suaLop.KiemTra(nhap));
+
+    [HttpPost]
+    public async Task<IActionResult> SuaLop([FromBody] LopNhap nhap) => KetQua(await suaLop.Luu(nhap, Nguoi, Ip));
 
     [HttpPost]
     public async Task<IActionResult> TuChoiYeuCau([FromBody] YeuCauTuChoi yc) => KetQua(await dieuKhien.TuChoiYeuCau(yc.MaYC, Nguoi, Ip));
