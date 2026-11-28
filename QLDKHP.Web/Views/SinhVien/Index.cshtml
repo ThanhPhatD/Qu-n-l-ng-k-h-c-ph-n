@@ -1,0 +1,379 @@
+@model TrangDangKy
+@{
+    ViewData["Title"] = "Đăng ký học phần";
+    var dot = Model.Dot;
+    var hp = Model.HocPhanChon;
+    var lopCungHP = hp is null ? null : Model.DaDangKy.FirstOrDefault(d => d.Lop.MaHP == hp.MaHP);
+    var tcMax = dot?.TinChiToiDa ?? 25;
+    var tcMin = dot?.TinChiToiThieu ?? 0;
+    var phanTram = Math.Min(100, Model.TongTinChi * 100 / Math.Max(1, (int)tcMax));
+    var moc = tcMin * 100 / Math.Max(1, (int)tcMax);
+    string[] buoi = { "Sáng", "Chiều", "Tối" };
+}
+
+<div class="d-flex flex-wrap align-items-end gap-2 mb-3">
+    <div>
+        <h1 class="page-title">Đăng ký học phần</h1>
+        <div class="text-muted">@(dot?.TenHocKy ?? "Chưa có đợt đăng ký") · Khóa @Model.SinhVien.KhoaHoc · Lớp @Model.SinhVien.MaLopSH</div>
+    </div>
+</div>
+
+<!-- Thanh thông tin đợt (WF1 – 1) -->
+<div class="dot-bar">
+    <div class="stat highlight">
+        <div class="stat-label">Đợt đăng ký</div>
+        @if (Model.DotDangMo)
+        {
+            <div class="stat-value"><i class="bi bi-circle-fill text-success" style="font-size:.6rem;vertical-align:middle"></i> Đang mở</div>
+            <div class="stat-sub">Đóng lúc @dot!.ThoiGianDong.ToString("HH:mm dd/MM/yyyy") · Hạn tự hủy @dot.HanDieuChinh.ToString("dd/MM/yyyy")</div>
+        }
+        else if (dot is not null)
+        {
+            <div class="stat-value">@(DateTime.Now < dot.ThoiGianMo ? "Chưa mở" : Model.DangDieuChinh ? "Đang điều chỉnh" : "Đã đóng")</div>
+            <div class="stat-sub">Mở @dot.ThoiGianMo.ToString("HH:mm dd/MM") – đóng @dot.ThoiGianDong.ToString("HH:mm dd/MM/yyyy")</div>
+        }
+        else
+        {
+            <div class="stat-value">Chưa có</div>
+        }
+    </div>
+    <div class="stat">
+        <div class="stat-label">Tín chỉ đã đăng ký</div>
+        <div class="stat-value">@Model.TongTinChi <span class="fs-6 text-muted fw-normal">/ @tcMax tối đa</span></div>
+        <div class="credit-bar" title="Vạch vàng: mức tối thiểu @tcMin tín chỉ"><span style="width:@phanTram%"></span><i style="left:@moc%"></i></div>
+        <div class="stat-sub mt-1">
+            @if (Model.TongTinChi < tcMin)
+            {
+                <span>Còn thiếu @(tcMin - Model.TongTinChi) tín chỉ để đạt mức tối thiểu @tcMin</span>
+            }
+            else
+            {
+                <span>Đã đạt mức tối thiểu @tcMin tín chỉ</span>
+            }
+        </div>
+    </div>
+    <div class="stat">
+        <div class="stat-label">Học phí tạm tính</div>
+        <div class="stat-value">@(Model.HocPhi is { } hpPhi ? hpPhi.ToString("N0") + " đ" : "Đang cập nhật")</div>
+        <div class="stat-sub">Giả lập Hệ thống Kế hoạch – Tài chính · @KetNoiKHTCGiaLap.DonGiaTinChi.ToString("N0") đ/tín chỉ</div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <!-- Danh sách học phần (WF1 – 2) -->
+    <div class="col-lg-4">
+        <div class="panel h-100">
+            <div class="panel-head"><h2>Học phần trong chương trình</h2></div>
+            <div class="px-3 pt-3 pb-2">
+                <div class="input-group">
+                    <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                    <input class="form-control" id="timHocPhan" placeholder="Tìm theo mã hoặc tên học phần" />
+                </div>
+            </div>
+            <div class="course-list" id="dsHocPhan">
+                @foreach (var h in Model.HocPhan)
+                {
+                    var nhan = Model.NhanHocPhan[h.MaHP];
+                    var soLop = Model.SoLopMo[h.MaHP];
+                    <a class="course @(h.MaHP == hp?.MaHP ? "active" : "")" href="?hp=@MaHoa.Ma(h.MaHP)" data-tim="@($"{h.MaHP} {h.TenHP}".ToLowerInvariant())">
+                        <div class="flex-grow-1">
+                            <div class="course-name">@h.TenHP</div>
+                            <div class="course-meta">@h.MaHP · @h.SoTinChi tín chỉ · @(soLop > 0 ? $"{soLop} lớp đang mở" : "chưa có lớp")</div>
+                        </div>
+                        @if (nhan == "da")
+                        {
+                            <span class="tag tag-blue"><i class="bi bi-check2"></i>Đã ĐK</span>
+                        }
+                        else if (nhan == "dat")
+                        {
+                            <span class="tag tag-green">Đã đạt</span>
+                        }
+                        else if (nhan == "thieu-tq")
+                        {
+                            <span class="tag tag-amber" title="@Model.GhiChuTienQuyet.GetValueOrDefault(h.MaHP)">Thiếu TQ</span>
+                        }
+                    </a>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Bảng lớp đang mở (WF1 – 3, 4, 5, 6) -->
+    <div class="col-lg-8">
+        <div class="panel h-100" id="lop-mo">
+            @if (hp is null)
+            {
+                <div class="empty"><i class="bi bi-journal-x"></i>Chương trình đào tạo chưa có học phần.</div>
+            }
+            else
+            {
+                <div class="panel-head flex-wrap">
+                    <div>
+                        <h2>@hp.TenHP</h2>
+                        <div class="small text-muted">@hp.MaHP · @hp.SoTinChi tín chỉ · @hp.LoaiHP
+                            @if (Model.GhiChuTienQuyet.TryGetValue(hp.MaHP, out var tq))
+                            {
+                                <span class="tag tag-amber ms-1">@tq</span>
+                            }
+                        </div>
+                    </div>
+                    <div class="form-check ms-auto mb-0">
+                        <input class="form-check-input" type="checkbox" id="anLopDay">
+                        <label class="form-check-label small" for="anLopDay">Ẩn lớp đã đầy</label>
+                    </div>
+                </div>
+                <div class="pt-3" id="hopLoi"></div>
+                @if (Model.LopMo.Count == 0)
+                {
+                    <div class="empty">
+                        <i class="bi bi-calendar-x"></i>
+                        Học phần này chưa có lớp nào đang mở.
+                        <div class="mt-3"><button class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#hopYeuCau"><i class="bi bi-send me-1"></i>Gửi yêu cầu mở lớp</button></div>
+                    </div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-app table-stack">
+                            <thead><tr><th>Mã lớp</th><th>Lịch học</th><th>Phòng</th><th>Giảng viên</th><th>Chỗ trống</th><th class="text-end"></th></tr></thead>
+                            <tbody>
+                                @foreach (var l in Model.LopMo)
+                                {
+                                    var pct = l.SiSoHienTai * 100 / Math.Max(1, (int)l.SiSoToiDa);
+                                    var laLopCuaToi = lopCungHP?.Lop.MaLHP == l.MaLHP;
+                                    <tr class="@(l.ConCho() || laLopCuaToi ? "" : "row-muted lop-day")">
+                                        <td class="fw-semibold td-main">@l.MaLHP</td>
+                                        <td data-label="Lịch học">@l.MoTaLich</td>
+                                        <td data-label="Phòng">@l.MoTaPhong</td>
+                                        <td data-label="Giảng viên">@l.TenGV</td>
+                                        <td class="seat" data-label="Chỗ trống">
+                                            <span class="small"><b>@l.SoChoTrong</b> / @l.SiSoToiDa</span>
+                                            <div class="seat-bar @(pct >= 100 ? "full" : pct >= 85 ? "warn" : "")"><span style="width:@pct%"></span></div>
+                                        </td>
+                                        <td class="text-end td-actions">
+                                            @if (laLopCuaToi)
+                                            {
+                                                <span class="tag tag-blue"><i class="bi bi-check2"></i>Lớp của bạn</span>
+                                            }
+                                            else if (!l.ConCho())
+                                            {
+                                                <button class="btn btn-sm btn-light" disabled>Đã đầy</button>
+                                            }
+                                            else if (!Model.DotDangMo)
+                                            {
+                                                <button class="btn btn-sm btn-light" disabled>Chưa mở</button>
+                                            }
+                                            else if (lopCungHP is not null)
+                                            {
+                                                <button class="btn btn-sm btn-outline-primary nut-dang-ky" data-lop="@l.MaLHP" data-cu="@lopCungHP.Lop.MaLHP">Chuyển sang lớp này</button>
+                                            }
+                                            else
+                                            {
+                                                <button class="btn btn-sm btn-primary nut-dang-ky" data-lop="@l.MaLHP">Đăng ký</button>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="px-3 pb-3 small text-muted">
+                        Số chỗ trống là số lúc tải trang; khi bấm Đăng ký hệ thống kiểm tra lại.
+                        Không thấy lớp phù hợp? <a href="#" data-bs-toggle="modal" data-bs-target="#hopYeuCau">Gửi yêu cầu mở lớp</a>
+                    </div>
+                }
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Lớp đã đăng ký và thời khóa biểu (WF2) -->
+<div class="panel mt-3">
+    <div class="panel-head">
+        <ul class="nav nav-app" role="tablist">
+            <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabDaDangKy" type="button" role="tab">Lớp đã đăng ký <span class="tag tag-grey ms-1">@Model.DaDangKy.Count</span></button></li>
+            <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabTkb" type="button" role="tab">Thời khóa biểu tuần</button></li>
+        </ul>
+    </div>
+    <div class="tab-content">
+        <div class="tab-pane fade show active" id="tabDaDangKy" role="tabpanel">
+            @if (Model.DaDangKy.Count == 0)
+            {
+                <div class="empty"><i class="bi bi-inbox"></i>Bạn chưa đăng ký lớp nào trong học kỳ này.</div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-app table-stack">
+                        <thead><tr><th>Mã lớp</th><th>Học phần</th><th>TC</th><th>Lịch học</th><th>Phòng</th><th>Giảng viên</th><th>Trạng thái</th><th class="text-end"></th></tr></thead>
+                        <tbody>
+                            @foreach (var d in Model.DaDangKy)
+                            {
+                                var daChot = d.Lop.TrangThai is TrangThaiLHP.DaChot or TrangThaiLHP.DangGiangDay;
+                                <tr>
+                                    <td class="fw-semibold td-main">@d.Lop.MaLHP</td>
+                                    <td data-label="Học phần">@d.Lop.TenHP</td>
+                                    <td data-label="Tín chỉ">@d.Lop.SoTinChi</td>
+                                    <td data-label="Lịch học">@d.Lop.MoTaLich</td>
+                                    <td data-label="Phòng">@d.Lop.MoTaPhong</td>
+                                    <td data-label="Giảng viên">@d.Lop.TenGV</td>
+                                    <td data-label="Trạng thái">
+                                        @if (d.TrangThai == TrangThaiDangKy.ChoDuyetHuy)
+                                        {
+                                            <span class="tag tag-amber">Chờ duyệt hủy</span>
+                                        }
+                                        else if (daChot)
+                                        {
+                                            <span class="tag tag-grey">Đã chốt</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="tag tag-green">Đã đăng ký</span>
+                                        }
+                                    </td>
+                                    <td class="text-end td-actions">
+                                        @if (d.TrangThai == TrangThaiDangKy.DaDangKy && !daChot)
+                                        {
+                                            <button class="btn btn-sm btn-outline-danger nut-huy" data-dk="@d.MaDK" data-lop="@d.Lop.MaLHP" data-ten="@d.Lop.TenHP" data-tc="@d.Lop.SoTinChi">Hủy</button>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+        <div class="tab-pane fade p-3" id="tabTkb" role="tabpanel">
+            <!-- Điện thoại: thời khóa biểu dạng danh sách theo ngày -->
+            <div class="d-md-none">
+                @if (Model.DaDangKy.Count == 0)
+                {
+                    <div class="empty py-3"><i class="bi bi-calendar3"></i>Chưa có lịch học.</div>
+                }
+                @for (var t = 2; t <= 8; t++)
+                {
+                    var trongNgay = Model.DaDangKy.SelectMany(d => d.Lop.Lich.Where(x => x.Thu == t).Select(x => (d.Lop, x))).OrderBy(p => p.x.TietBatDau).ToList();
+                    if (trongNgay.Count == 0) { continue; }
+                    <div class="tkb-day">
+                        <div class="tkb-day-name">@(t == 8 ? "Chủ nhật" : $"Thứ {t}")</div>
+                        @foreach (var (lopHoc, x) in trongNgay)
+                        {
+                            <div class="tkb-item"><b>@lopHoc.TenHP</b>@buoi[(x.TietBatDau - 1) / 5] · tiết @x.TietBatDau–@x.TietKetThuc · @x.MaPhong</div>
+                        }
+                    </div>
+                }
+            </div>
+            <div class="tkb d-none d-md-grid">
+                <div class="tkb-h"></div>
+                @for (var t = 2; t <= 8; t++) { <div class="tkb-h">@(t == 8 ? "Chủ nhật" : $"Thứ {t}")</div> }
+                @for (var b = 0; b < 3; b++)
+                {
+                    <div class="tkb-buoi">@buoi[b]</div>
+                    @for (var t = 2; t <= 8; t++)
+                    {
+                        <div>
+                            @foreach (var d in Model.DaDangKy)
+                            {
+                                foreach (var x in d.Lop.Lich.Where(x => x.Thu == t && (x.TietBatDau - 1) / 5 == b))
+                                {
+                                    <div class="tkb-item"><b>@d.Lop.TenHP</b>Tiết @x.TietBatDau–@x.TietKetThuc · @x.MaPhong</div>
+                                }
+                            }
+                        </div>
+                    }
+                }
+            </div>
+            <div class="small text-muted mt-2">Thời khóa biểu ghép từ các lớp đã đăng ký và lịch học, không lưu riêng (CN-08).</div>
+        </div>
+    </div>
+</div>
+
+<!-- Hộp gửi yêu cầu mở lớp (UC04.1 luồng 4a) -->
+<div class="modal fade" id="hopYeuCau" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header border-0 pb-0"><h5 class="modal-title">Gửi yêu cầu mở lớp</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button></div>
+            <div class="modal-body">
+                <p class="mb-2">Học phần: <b>@hp?.TenHP</b> (@hp?.MaHP)</p>
+                <label class="form-label small text-muted" for="lyDoYeuCau">Lý do (ví dụ: lớp hiện có trùng lịch, cần học để kịp tốt nghiệp…)</label>
+                <textarea class="form-control" id="lyDoYeuCau" rows="3" maxlength="300"></textarea>
+            </div>
+            <div class="modal-footer border-0 pt-0">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Đóng</button>
+                <button type="button" class="btn btn-primary" id="nutGuiYeuCau" data-hp="@hp?.MaHP">Gửi yêu cầu</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const TC_HIEN_TAI = @Model.TongTinChi, TC_MIN = @tcMin, DON_GIA = @((long)KetNoiKHTCGiaLap.DonGiaTinChi);
+        const hopLoi = document.getElementById('hopLoi');
+
+        function baoLoi(kq) {
+            if (!hopLoi) return toast(kq.chiTiet, 'danger');
+            hopLoi.innerHTML = `<div class="alert-app error"><i class="bi bi-x-circle-fill"></i><div>
+                <div class="alert-title">${escapeHtml(kq.tieuDe)}</div><div>${escapeHtml(kq.chiTiet)}</div></div></div>`;
+            hopLoi.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        document.querySelectorAll('.nut-dang-ky').forEach(nut => nut.addEventListener('click', async () => {
+            nut.disabled = true;
+            const cu = nut.dataset.cu;
+            try {
+                if (cu && !await xacNhan({ tieuDe: 'Chuyển lớp', noiDung: `Chuyển từ lớp <b>${escapeHtml(cu)}</b> sang lớp <b>${escapeHtml(nut.dataset.lop)}</b>? Chỗ ở lớp cũ chỉ được trả sau khi bạn giữ được chỗ ở lớp mới.`, nutDongY: 'Chuyển lớp' })) return;
+                const kq = await api('/SinhVien/DangKy', { maLHP: nut.dataset.lop, maLHPCu: cu || null });
+                if (kq.thanhCong) taiLai(); else baoLoi(kq);
+            } catch (e) { toast(e.message, 'danger'); }
+            finally { nut.disabled = false; }
+        }));
+
+        document.querySelectorAll('.nut-huy').forEach(nut => nut.addEventListener('click', async () => {
+            const tc = +nut.dataset.tc, conLai = TC_HIEN_TAI - tc;
+            const ok = await xacNhan({
+                tieuDe: 'Hủy đăng ký lớp học phần',
+                noiDung: `<p class="mb-2">Hủy lớp <b>${escapeHtml(nut.dataset.lop)}</b> – ${escapeHtml(nut.dataset.ten)}?</p>
+                    <ul class="small mb-0"><li>Số tín chỉ còn lại: <b>${conLai}</b> (tối thiểu ${TC_MIN})</li>
+                    <li>Học phí tạm tính giảm: <b>${(tc * DON_GIA).toLocaleString('vi-VN')} đ</b></li></ul>`,
+                nutDongY: 'Hủy lớp', loaiNut: 'danger'
+            });
+            if (!ok) return;
+            try {
+                let kq = await api('/SinhVien/Huy', { maDK: +nut.dataset.dk, guiYeuCau: false });
+                if (!kq.thanhCong && kq.lyDo === 'VuotTinChi') {
+                    const gui = await xacNhan({
+                        tieuDe: kq.tieuDe,
+                        noiDung: `<p>${escapeHtml(kq.chiTiet)}</p><textarea class="form-control" id="lyDoHuy" rows="2" maxlength="200" placeholder="Lý do (ví dụ: đi thực tập)"></textarea>`,
+                        nutDongY: 'Gửi yêu cầu hủy'
+                    });
+                    if (!gui) return;
+                    kq = await api('/SinhVien/Huy', { maDK: +nut.dataset.dk, guiYeuCau: true, lyDo: document.getElementById('lyDoHuy')?.value });
+                }
+                if (kq.thanhCong) taiLai(); else toast(`${kq.tieuDe}. ${kq.chiTiet}`, 'danger');
+            } catch (e) { toast(e.message, 'danger'); }
+        }));
+
+        document.getElementById('nutGuiYeuCau')?.addEventListener('click', async e => {
+            try {
+                const kq = await api('/SinhVien/YeuCauMoLop', { maHP: e.target.dataset.hp, lyDo: document.getElementById('lyDoYeuCau').value });
+                if (kq.thanhCong) taiLai(); else toast(kq.chiTiet, 'danger');
+            } catch (err) { toast(err.message, 'danger'); }
+        });
+
+        document.getElementById('anLopDay')?.addEventListener('change', e =>
+            document.querySelectorAll('tr.lop-day').forEach(tr => tr.classList.toggle('d-none', e.target.checked)));
+
+        // Điện thoại: chọn học phần xong thì cuộn thẳng tới bảng lớp đang mở
+        window.addEventListener('load', () => {
+            if (window.innerWidth < 992 && new URLSearchParams(location.search).has('hp'))
+                document.getElementById('lop-mo')?.scrollIntoView({ block: 'start' });
+        });
+
+        document.getElementById('timHocPhan').addEventListener('input', e => {
+            const q = e.target.value.trim().toLowerCase();
+            document.querySelectorAll('#dsHocPhan .course').forEach(a => a.classList.toggle('d-none', q && !a.dataset.tim.includes(q)));
+        });
+    </script>
+}

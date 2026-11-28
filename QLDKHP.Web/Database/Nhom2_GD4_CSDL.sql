@@ -1,0 +1,288 @@
+/* =====================================================================
+   Nhóm 2 – VCNS.CQ.T106 – Đề tài: Quản lý đăng ký học phần
+   Giai đoạn 4 – Thiết kế cơ sở dữ liệu (SQL Server)
+   21 bảng chuyển từ 20 lớp thực thể của sơ đồ lớp mức thiết kế (Hình 4.2)
+   Cập nhật: 06/11/2026
+   ===================================================================== */
+
+-- CREATE DATABASE DKHP;
+-- GO
+-- USE DKHP;
+-- GO
+SET ANSI_NULLS ON;
+SET QUOTED_IDENTIFIER ON;   -- bắt buộc cho chỉ mục có lọc UX_DK_HieuLuc
+GO
+
+/* ---------- Cụm người dùng ---------- */
+CREATE TABLE KHOA (
+    MaKhoa      VARCHAR(10)   NOT NULL CONSTRAINT PK_KHOA PRIMARY KEY,
+    TenKhoa     NVARCHAR(100) NOT NULL CONSTRAINT UQ_KHOA_Ten UNIQUE
+);
+
+CREATE TABLE NGUOI_DUNG (
+    TenDangNhap  VARCHAR(20)   NOT NULL CONSTRAINT PK_NGUOI_DUNG PRIMARY KEY,
+    MatKhauBam   VARCHAR(255)  NOT NULL,
+    HoTen        NVARCHAR(100) NOT NULL,
+    Email        VARCHAR(100)  NOT NULL CONSTRAINT UQ_NGUOI_DUNG_Email UNIQUE,
+    VaiTro       VARCHAR(12)   NOT NULL CONSTRAINT CK_NGUOI_DUNG_VaiTro
+                 CHECK (VaiTro IN ('SINH_VIEN','GIANG_VIEN','CHUYEN_VIEN','QUAN_TRI')),
+    DangHoatDong BIT           NOT NULL CONSTRAINT DF_NGUOI_DUNG_HD DEFAULT 1
+);
+
+CREATE TABLE GIANG_VIEN (
+    MaGV    VARCHAR(20)  NOT NULL CONSTRAINT PK_GIANG_VIEN PRIMARY KEY
+            CONSTRAINT FK_GV_ND REFERENCES NGUOI_DUNG(TenDangNhap),
+    HocVi   NVARCHAR(30) NULL,
+    MaKhoa  VARCHAR(10)  NOT NULL CONSTRAINT FK_GV_KHOA REFERENCES KHOA(MaKhoa)
+);
+
+CREATE TABLE CHUYEN_VIEN_DAO_TAO (
+    MaCV     VARCHAR(20)  NOT NULL CONSTRAINT PK_CHUYEN_VIEN PRIMARY KEY
+             CONSTRAINT FK_CV_ND REFERENCES NGUOI_DUNG(TenDangNhap),
+    PhongBan NVARCHAR(50) NOT NULL
+);
+
+CREATE TABLE QUAN_TRI_VIEN (
+    MaQTV VARCHAR(20) NOT NULL CONSTRAINT PK_QUAN_TRI_VIEN PRIMARY KEY
+          CONSTRAINT FK_QTV_ND REFERENCES NGUOI_DUNG(TenDangNhap)
+);
+
+CREATE TABLE LOP_SINH_HOAT (
+    MaLopSH    VARCHAR(15)   NOT NULL CONSTRAINT PK_LOP_SINH_HOAT PRIMARY KEY,
+    TenLop     NVARCHAR(100) NOT NULL,
+    KhoaHoc    SMALLINT      NOT NULL,
+    MaGVCoVan  VARCHAR(20)   NULL CONSTRAINT FK_LSH_GV REFERENCES GIANG_VIEN(MaGV)
+);
+
+/* ---------- Cụm danh mục đào tạo ---------- */
+CREATE TABLE CHUONG_TRINH_DAO_TAO (
+    MaCTDT      VARCHAR(15)   NOT NULL CONSTRAINT PK_CTDT PRIMARY KEY,
+    TenNganh    NVARCHAR(100) NOT NULL,
+    KhoaApDung  SMALLINT      NOT NULL,
+    TongTinChi  SMALLINT      NOT NULL CONSTRAINT CK_CTDT_TC CHECK (TongTinChi > 0)
+);
+
+CREATE TABLE SINH_VIEN (
+    MaSV          VARCHAR(20) NOT NULL CONSTRAINT PK_SINH_VIEN PRIMARY KEY
+                  CONSTRAINT FK_SV_ND REFERENCES NGUOI_DUNG(TenDangNhap),
+    KhoaHoc       SMALLINT    NOT NULL,
+    BiKhoaDangKy  BIT         NOT NULL CONSTRAINT DF_SV_Khoa DEFAULT 0,
+    MaLopSH       VARCHAR(15) NOT NULL CONSTRAINT FK_SV_LSH REFERENCES LOP_SINH_HOAT(MaLopSH),
+    MaCTDT        VARCHAR(15) NOT NULL CONSTRAINT FK_SV_CTDT REFERENCES CHUONG_TRINH_DAO_TAO(MaCTDT)
+);
+
+CREATE TABLE HOC_PHAN (
+    MaHP      VARCHAR(10)   NOT NULL CONSTRAINT PK_HOC_PHAN PRIMARY KEY,
+    TenHP     NVARCHAR(150) NOT NULL,
+    SoTinChi  TINYINT       NOT NULL CONSTRAINT CK_HP_TC CHECK (SoTinChi BETWEEN 1 AND 10),
+    LoaiHP    NVARCHAR(30)  NOT NULL,
+    MaKhoa    VARCHAR(10)   NOT NULL CONSTRAINT FK_HP_KHOA REFERENCES KHOA(MaKhoa)
+);
+
+CREATE TABLE CTDT_HOC_PHAN (
+    MaCTDT     VARCHAR(15) NOT NULL CONSTRAINT FK_CTHP_CTDT REFERENCES CHUONG_TRINH_DAO_TAO(MaCTDT),
+    MaHP       VARCHAR(10) NOT NULL CONSTRAINT FK_CTHP_HP REFERENCES HOC_PHAN(MaHP),
+    HocKyGoiY  TINYINT     NULL,
+    BatBuoc    BIT         NOT NULL CONSTRAINT DF_CTHP_BB DEFAULT 1,
+    CONSTRAINT PK_CTDT_HOC_PHAN PRIMARY KEY (MaCTDT, MaHP)
+);
+
+CREATE TABLE DIEU_KIEN_HOC_PHAN (
+    MaHP          VARCHAR(10)  NOT NULL CONSTRAINT FK_DK_HP REFERENCES HOC_PHAN(MaHP),
+    MaHPDieuKien  VARCHAR(10)  NOT NULL CONSTRAINT FK_DK_HPDK REFERENCES HOC_PHAN(MaHP),
+    LoaiDieuKien  VARCHAR(12)  NOT NULL CONSTRAINT CK_DK_Loai CHECK (LoaiDieuKien IN ('TIEN_QUYET','HOC_TRUOC')),
+    DiemToiThieu  DECIMAL(3,1) NULL,
+    CONSTRAINT PK_DIEU_KIEN_HOC_PHAN PRIMARY KEY (MaHP, MaHPDieuKien),
+    CONSTRAINT CK_DK_KhacNhau CHECK (MaHP <> MaHPDieuKien),
+    CONSTRAINT CK_DK_Diem CHECK (LoaiDieuKien = 'TIEN_QUYET' OR DiemToiThieu IS NULL)
+);
+
+-- Dữ liệu chép từ hệ thống quản lý điểm, hệ thống đăng ký chỉ đọc
+CREATE TABLE KET_QUA_HOC_TAP (
+    MaKQ         BIGINT       NOT NULL CONSTRAINT PK_KET_QUA PRIMARY KEY,
+    MaSV         VARCHAR(20)  NOT NULL CONSTRAINT FK_KQ_SV REFERENCES SINH_VIEN(MaSV),
+    MaHP         VARCHAR(10)  NOT NULL CONSTRAINT FK_KQ_HP REFERENCES HOC_PHAN(MaHP),
+    HocKy        VARCHAR(6)   NOT NULL,
+    DiemTongKet  DECIMAL(4,2) NULL CONSTRAINT CK_KQ_Diem CHECK (DiemTongKet BETWEEN 0 AND 10),
+    DiemChu      VARCHAR(2)   NULL,
+    DaDat        BIT          NOT NULL
+);
+CREATE INDEX IX_KQ_SV_HP ON KET_QUA_HOC_TAP (MaSV, MaHP) INCLUDE (DiemTongKet, DaDat);
+
+/* ---------- Học kỳ, đợt đăng ký, phòng ---------- */
+CREATE TABLE HOC_KY (
+    MaHK         VARCHAR(6) NOT NULL CONSTRAINT PK_HOC_KY PRIMARY KEY,
+    NamHoc       VARCHAR(9) NOT NULL,
+    LoaiHK       VARCHAR(6) NOT NULL CONSTRAINT CK_HK_Loai CHECK (LoaiHK IN ('CHINH','HE')),
+    NgayBatDau   DATE       NOT NULL,
+    NgayKetThuc  DATE       NOT NULL,
+    CONSTRAINT CK_HK_Ngay CHECK (NgayKetThuc > NgayBatDau)
+);
+
+CREATE TABLE DOT_DANG_KY (
+    MaDot           INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_DOT_DANG_KY PRIMARY KEY,
+    MaHK            VARCHAR(6)  NOT NULL CONSTRAINT FK_DOT_HK REFERENCES HOC_KY(MaHK),
+    KhoaApDung      SMALLINT    NOT NULL,
+    ThoiGianMo      DATETIME2   NOT NULL,
+    ThoiGianDong    DATETIME2   NOT NULL,
+    HanDieuChinh    DATETIME2   NOT NULL,
+    TinChiToiThieu  TINYINT     NOT NULL,
+    TinChiToiDa     TINYINT     NOT NULL,
+    TrangThai       VARCHAR(8)  NOT NULL CONSTRAINT DF_DOT_TT DEFAULT 'CHUA_MO'
+                    CONSTRAINT CK_DOT_TT CHECK (TrangThai IN ('CHUA_MO','DANG_MO','DA_DONG')),
+    CONSTRAINT CK_DOT_ThoiGian CHECK (ThoiGianMo < ThoiGianDong AND ThoiGianDong <= HanDieuChinh),
+    CONSTRAINT CK_DOT_TinChi CHECK (TinChiToiThieu <= TinChiToiDa),
+    CONSTRAINT UQ_DOT_HK_Khoa UNIQUE (MaHK, KhoaApDung)
+);
+
+CREATE TABLE PHONG_HOC (
+    MaPhong    VARCHAR(10)  NOT NULL CONSTRAINT PK_PHONG_HOC PRIMARY KEY,
+    SucChua    SMALLINT     NOT NULL CONSTRAINT CK_PH_SucChua CHECK (SucChua > 0),
+    LoaiPhong  NVARCHAR(30) NOT NULL
+);
+
+/* ---------- Lớp học phần, lịch học ---------- */
+CREATE TABLE LOP_HOC_PHAN (
+    MaLHP         VARCHAR(20)   NOT NULL CONSTRAINT PK_LOP_HOC_PHAN PRIMARY KEY,
+    MaHP          VARCHAR(10)   NOT NULL CONSTRAINT FK_LHP_HP REFERENCES HOC_PHAN(MaHP),
+    MaHK          VARCHAR(6)    NOT NULL CONSTRAINT FK_LHP_HK REFERENCES HOC_KY(MaHK),
+    MaGV          VARCHAR(20)   NULL     CONSTRAINT FK_LHP_GV REFERENCES GIANG_VIEN(MaGV),
+    SiSoToiDa     SMALLINT      NOT NULL,
+    SiSoToiThieu  SMALLINT      NOT NULL,
+    SiSoHienTai   SMALLINT      NOT NULL CONSTRAINT DF_LHP_SiSo DEFAULT 0,
+    TrangThai     VARCHAR(15)   NOT NULL CONSTRAINT DF_LHP_TT DEFAULT 'CHO_CONG_BO'
+                  CONSTRAINT CK_LHP_TT CHECK (TrangThai IN ('CHO_CONG_BO','DANG_MO','DONG_DANG_KY','DA_CHOT',
+                                                         'DANG_GIANG_DAY','DA_KET_THUC','DA_HUY','DA_GHEP')),
+    GhiChu        NVARCHAR(200) NULL,
+    MaLHPGhepVao  VARCHAR(20)   NULL CONSTRAINT FK_LHP_GHEP REFERENCES LOP_HOC_PHAN(MaLHP),
+    CONSTRAINT CK_LHP_SiSo CHECK (SiSoToiThieu <= SiSoToiDa AND SiSoHienTai BETWEEN 0 AND SiSoToiDa),
+    -- Chỉ được công bố khi đã có giảng viên (UC10.1 luồng 6a)
+    CONSTRAINT CK_LHP_CongBo CHECK (TrangThai IN ('CHO_CONG_BO','DA_HUY') OR MaGV IS NOT NULL),
+    -- Lớp đích chỉ có giá trị khi lớp đã bị ghép, và không ghép vào chính nó
+    CONSTRAINT CK_LHP_Ghep CHECK ((MaLHPGhepVao IS NULL OR TrangThai = 'DA_GHEP') AND (MaLHPGhepVao IS NULL OR MaLHPGhepVao <> MaLHP))
+);
+CREATE INDEX IX_LHP_HP_HK ON LOP_HOC_PHAN (MaHP, MaHK) INCLUDE (TrangThai, SiSoHienTai, SiSoToiDa);
+
+CREATE TABLE LICH_HOC (
+    MaLich       INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_LICH_HOC PRIMARY KEY,
+    MaLHP        VARCHAR(20) NOT NULL CONSTRAINT FK_LH_LHP REFERENCES LOP_HOC_PHAN(MaLHP) ON DELETE CASCADE,
+    MaPhong      VARCHAR(10) NOT NULL CONSTRAINT FK_LH_PH REFERENCES PHONG_HOC(MaPhong),
+    Thu          TINYINT     NOT NULL CONSTRAINT CK_LH_Thu CHECK (Thu BETWEEN 2 AND 8),
+    TietBatDau   TINYINT     NOT NULL,
+    SoTiet       TINYINT     NOT NULL,
+    TuanBatDau   TINYINT     NOT NULL,
+    TuanKetThuc  TINYINT     NOT NULL,
+    CONSTRAINT CK_LH_Tiet CHECK (TietBatDau >= 1 AND SoTiet >= 1 AND TietBatDau + SoTiet - 1 <= 15),
+    CONSTRAINT CK_LH_Tuan CHECK (TuanBatDau >= 1 AND TuanKetThuc >= TuanBatDau)
+);
+CREATE INDEX IX_LH_Phong_Thu ON LICH_HOC (MaPhong, Thu) INCLUDE (TietBatDau, SoTiet, TuanBatDau, TuanKetThuc);
+CREATE INDEX IX_LH_LHP ON LICH_HOC (MaLHP);
+
+/* ---------- Đăng ký ---------- */
+CREATE TABLE DANG_KY (
+    MaDK            BIGINT IDENTITY(1,1) NOT NULL CONSTRAINT PK_DANG_KY PRIMARY KEY,
+    MaSV            VARCHAR(20)   NOT NULL CONSTRAINT FK_DK_SV REFERENCES SINH_VIEN(MaSV),
+    MaLHP           VARCHAR(20)   NOT NULL CONSTRAINT FK_DK_LHP REFERENCES LOP_HOC_PHAN(MaLHP),
+    ThoiDiemDangKy  DATETIME2(3)  NOT NULL CONSTRAINT DF_DK_TD DEFAULT SYSDATETIME(),
+    TrangThai       VARCHAR(13)   NOT NULL CONSTRAINT DF_DK_TT DEFAULT 'DA_DANG_KY'
+                    CONSTRAINT CK_DK_TT CHECK (TrangThai IN ('DA_DANG_KY','CHO_DUYET_HUY','DA_HUY')),
+    ThoiDiemHuy     DATETIME2(3)  NULL,
+    LyDoHuy         NVARCHAR(200) NULL,
+    CONSTRAINT CK_DK_Huy CHECK (TrangThai <> 'DA_HUY' OR ThoiDiemHuy IS NOT NULL)
+);
+-- Một sinh viên chỉ có một bản đăng ký còn hiệu lực cho mỗi lớp; bản đã hủy được giữ lại
+CREATE UNIQUE INDEX UX_DK_HieuLuc ON DANG_KY (MaSV, MaLHP) WHERE TrangThai <> 'DA_HUY';
+CREATE INDEX IX_DK_LHP ON DANG_KY (MaLHP, TrangThai);
+
+CREATE TABLE YEU_CAU_MO_LOP (
+    MaYC       INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_YEU_CAU PRIMARY KEY,
+    MaSV       VARCHAR(20)   NOT NULL CONSTRAINT FK_YC_SV REFERENCES SINH_VIEN(MaSV),
+    MaHP       VARCHAR(10)   NOT NULL CONSTRAINT FK_YC_HP REFERENCES HOC_PHAN(MaHP),
+    NgayGui    DATETIME2     NOT NULL CONSTRAINT DF_YC_Ngay DEFAULT SYSDATETIME(),
+    LyDo       NVARCHAR(300) NOT NULL,
+    TrangThai  VARCHAR(10)   NOT NULL CONSTRAINT DF_YC_TT DEFAULT 'CHO_XU_LY'
+               CONSTRAINT CK_YC_TT CHECK (TrangThai IN ('CHO_XU_LY','DA_MO_LOP','TU_CHOI'))
+);
+
+/* ---------- Thông báo, nhật ký ---------- */
+CREATE TABLE THONG_BAO (
+    MaTB         BIGINT IDENTITY(1,1) NOT NULL CONSTRAINT PK_THONG_BAO PRIMARY KEY,
+    TenDangNhap  VARCHAR(20)   NOT NULL CONSTRAINT FK_TB_ND REFERENCES NGUOI_DUNG(TenDangNhap),
+    TieuDe       NVARCHAR(200) NOT NULL,
+    NoiDung      NVARCHAR(MAX) NOT NULL,
+    ThoiDiemGui  DATETIME2     NOT NULL CONSTRAINT DF_TB_TD DEFAULT SYSDATETIME(),
+    DaDoc        BIT           NOT NULL CONSTRAINT DF_TB_DaDoc DEFAULT 0
+);
+CREATE INDEX IX_TB_Nguoi ON THONG_BAO (TenDangNhap, DaDoc);
+
+CREATE TABLE NHAT_KY_THAO_TAC (
+    MaNK         BIGINT IDENTITY(1,1) NOT NULL CONSTRAINT PK_NHAT_KY PRIMARY KEY,
+    TenDangNhap  VARCHAR(20) NOT NULL CONSTRAINT FK_NK_ND REFERENCES NGUOI_DUNG(TenDangNhap),
+    ThoiDiem     DATETIME2   NOT NULL CONSTRAINT DF_NK_TD DEFAULT SYSDATETIME(),
+    HanhDong     VARCHAR(30) NOT NULL,
+    DoiTuong     VARCHAR(50) NOT NULL,
+    DiaChiIP     VARCHAR(45) NULL
+);
+CREATE INDEX IX_NK_ThoiDiem ON NHAT_KY_THAO_TAC (ThoiDiem);
+GO
+
+/* ---------- Giữ chỗ và ghi nhận đăng ký trong một giao dịch (PCN-02) ----------
+   Các kiểm tra chỉ đọc (đợt đăng ký, tiên quyết, trùng lịch, tín chỉ) do
+   DieuKhienDangKy làm trước. Thủ tục này chỉ làm phần phải nguyên tử.
+   Trả về: 0 = thành công, 1 = lớp đầy hoặc không còn mở, 2 = đã có đăng ký còn hiệu lực */
+CREATE PROCEDURE sp_GiuChoVaDangKy
+    @MaSV  VARCHAR(20),
+    @MaLHP VARCHAR(20),
+    @DiaChiIP VARCHAR(45) = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    BEGIN TRAN;
+        UPDATE LOP_HOC_PHAN
+        SET    SiSoHienTai = SiSoHienTai + 1
+        WHERE  MaLHP = @MaLHP AND TrangThai = 'DANG_MO' AND SiSoHienTai < SiSoToiDa;
+
+        IF @@ROWCOUNT = 0 BEGIN ROLLBACK; RETURN 1; END;
+
+        BEGIN TRY
+            INSERT INTO DANG_KY (MaSV, MaLHP) VALUES (@MaSV, @MaLHP);
+        END TRY
+        BEGIN CATCH
+            IF ERROR_NUMBER() IN (2601, 2627) BEGIN ROLLBACK; RETURN 2; END;
+            THROW;
+        END CATCH;
+
+        INSERT INTO NHAT_KY_THAO_TAC (TenDangNhap, HanhDong, DoiTuong, DiaChiIP)
+        VALUES (@MaSV, 'DANG_KY', @MaLHP, @DiaChiIP);
+    COMMIT;
+    RETURN 0;
+END;
+GO
+
+/* Hủy đăng ký: đổi trạng thái và trả chỗ cho lớp (UC04.2, traCho) */
+CREATE PROCEDURE sp_HuyDangKy
+    @MaDK BIGINT,
+    @LyDo NVARCHAR(200) = NULL,
+    @DiaChiIP VARCHAR(45) = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    DECLARE @MaLHP VARCHAR(20), @MaSV VARCHAR(20);
+    BEGIN TRAN;
+        UPDATE DANG_KY
+        SET    TrangThai = 'DA_HUY', ThoiDiemHuy = SYSDATETIME(), LyDoHuy = @LyDo,
+               @MaLHP = MaLHP, @MaSV = MaSV
+        WHERE  MaDK = @MaDK AND TrangThai <> 'DA_HUY';
+
+        IF @@ROWCOUNT = 0 BEGIN ROLLBACK; RETURN 1; END;
+
+        UPDATE LOP_HOC_PHAN SET SiSoHienTai = SiSoHienTai - 1 WHERE MaLHP = @MaLHP;
+
+        INSERT INTO NHAT_KY_THAO_TAC (TenDangNhap, HanhDong, DoiTuong, DiaChiIP)
+        VALUES (@MaSV, 'HUY_DANG_KY', @MaLHP, @DiaChiIP);
+    COMMIT;
+    RETURN 0;
+END;
+GO

@@ -1,0 +1,118 @@
+@using QLDKHP.Web.Controllers
+@model TrangGiangVien
+@{
+    ViewData["Title"] = "Lớp của tôi";
+    var lop = Model.LopChon;
+    var lopSH = Model.SinhVien.Select(s => s.MaLopSH).Distinct().OrderBy(x => x).ToList();
+}
+
+<h1 class="page-title">Lớp học phần được phân công</h1>
+<p class="page-sub">Xem danh sách sinh viên của từng lớp, kể cả khi danh sách chưa chốt, và tải về file Excel.</p>
+
+<div class="row g-3">
+    <!-- Danh sách lớp được phân công (WF5 – 1) -->
+    <div class="col-lg-4">
+        <div class="panel">
+            <div class="panel-head"><h2>Lớp của tôi</h2><span class="tag tag-grey ms-auto">@Model.Lop.Count lớp</span></div>
+            @if (Model.Lop.Count == 0)
+            {
+                <div class="empty"><i class="bi bi-easel"></i>Bạn chưa được phân công lớp nào trong học kỳ này.</div>
+            }
+            @foreach (var l in Model.Lop)
+            {
+                <a class="course @(l.MaLHP == lop?.MaLHP ? "active" : "")" href="?lop=@MaHoa.Ma(l.MaLHP)">
+                    <div class="flex-grow-1">
+                        <div class="course-name">@l.TenHP</div>
+                        <div class="course-meta">@l.MaLHP · @l.MoTaLich</div>
+                    </div>
+                    <div class="text-end">
+                        <div class="fw-semibold">@l.SiSoHienTai<span class="text-muted fw-normal">/@l.SiSoToiDa</span></div>
+                        <span class="tag @(l.TrangThai == TrangThaiLHP.DaChot ? "tag-blue" : l.TrangThai == TrangThaiLHP.DangMo ? "tag-green" : "tag-grey")">@l.TenTrangThai</span>
+                    </div>
+                </a>
+            }
+        </div>
+    </div>
+
+    <!-- Thông tin lớp và danh sách sinh viên (WF5 – 2, 3, 4) -->
+    <div class="col-lg-8">
+        @if (lop is not null)
+        {
+            <div class="panel" id="ds-sv">
+                <div class="panel-head flex-wrap">
+                    <div>
+                        <h2>@lop.TenHP</h2>
+                        <div class="small text-muted">@lop.MaLHP · @lop.MoTaLich · Phòng @lop.MoTaPhong · Sĩ số @lop.SiSoHienTai/@lop.SiSoToiDa</div>
+                    </div>
+                    <a class="btn btn-primary ms-auto" asp-action="Excel" asp-route-id="@MaHoa.Ma(lop.MaLHP)"><i class="bi bi-file-earmark-spreadsheet me-1"></i>Tải Excel</a>
+                </div>
+                @if (lop.TrangThai != TrangThaiLHP.DaChot && lop.TrangThai != TrangThaiLHP.DangGiangDay)
+                {
+                    <div class="alert-app mt-3" style="background:var(--amber-soft);border-color:#F2D9A8;color:#6B4708">
+                        <i class="bi bi-info-circle-fill"></i>
+                        <div>Danh sách <b>chưa chốt</b> (lớp đang ở trạng thái “@lop.TenTrangThai”), sinh viên còn có thể đăng ký hoặc hủy. File tải về ghi thời điểm xuất để không nhầm với bản cũ.</div>
+                    </div>
+                }
+                <div class="panel-body d-flex flex-wrap gap-2 pt-2">
+                    <div class="input-group" style="max-width:320px">
+                        <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                        <input class="form-control" id="timSV" placeholder="Tìm MSSV hoặc họ tên" />
+                    </div>
+                    <select class="form-select" id="locLopSH" style="max-width:200px">
+                        <option value="">Mọi lớp sinh hoạt</option>
+                        @foreach (var x in lopSH) { <option>@x</option> }
+                    </select>
+                </div>
+                @if (Model.SinhVien.Count == 0)
+                {
+                    <div class="empty"><i class="bi bi-people"></i>Lớp chưa có sinh viên nào đăng ký.</div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-app table-stack" id="bangSV">
+                            <thead><tr><th>STT</th><th>Họ và tên</th><th>MSSV</th><th>Lớp sinh hoạt</th><th>Thời điểm đăng ký</th></tr></thead>
+                            <tbody>
+                                @{ var i = 1; }
+                                @foreach (var s in Model.SinhVien)
+                                {
+                                    <tr data-tim="@($"{s.MaSV} {s.HoTen}".ToLowerInvariant())" data-lop="@s.MaLopSH">
+                                        <td class="stt" data-label="STT">@(i++)</td>
+                                        <td class="td-main">@s.HoTen @if (s.TrangThai == TrangThaiDangKy.ChoDuyetHuy) { <span class="tag tag-amber ms-1">Chờ duyệt hủy</span> }</td>
+                                        <td data-label="MSSV" class="fw-semibold">@s.MaSV</td>
+                                        <td data-label="Lớp sinh hoạt">@s.MaLopSH</td>
+                                        <td data-label="Đăng ký lúc" class="text-muted">@s.ThoiDiemDangKy.ToString("HH:mm:ss dd/MM/yyyy")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="panel-body small text-muted border-top" id="demSV">@Model.SinhVien.Count sinh viên</div>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function loc() {
+            const q = document.getElementById('timSV')?.value.trim().toLowerCase() ?? '';
+            const lop = document.getElementById('locLopSH')?.value ?? '';
+            let n = 0;
+            document.querySelectorAll('#bangSV tbody tr').forEach(tr => {
+                const ok = (!q || tr.dataset.tim.includes(q)) && (!lop || tr.dataset.lop === lop);
+                tr.classList.toggle('d-none', !ok);
+                if (ok) tr.querySelector('.stt').textContent = ++n;
+            });
+            const dem = document.getElementById('demSV');
+            if (dem) dem.textContent = `${n} sinh viên`;
+        }
+        window.addEventListener('load', () => {
+            if (window.innerWidth < 992 && new URLSearchParams(location.search).has('lop'))
+                document.getElementById('ds-sv')?.scrollIntoView({ block: 'start' });
+        });
+        document.getElementById('timSV')?.addEventListener('input', loc);
+        document.getElementById('locLopSH')?.addEventListener('change', loc);
+    </script>
+}
