@@ -5,6 +5,8 @@ VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "QLDKHP.Web", "QLDKHP.Web\QLDKHP.Web.csproj", "{E9BE9AC4-4623-40D7-B663-3275598F9702}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "QLDKHP.Tests", "QLDKHP.Tests\QLDKHP.Tests.csproj", "{3F073779-992D-4643-BC3C-BB5172682E76}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -27,6 +29,18 @@ Global
 		{E9BE9AC4-4623-40D7-B663-3275598F9702}.Release|x64.Build.0 = Release|Any CPU
 		{E9BE9AC4-4623-40D7-B663-3275598F9702}.Release|x86.ActiveCfg = Release|Any CPU
 		{E9BE9AC4-4623-40D7-B663-3275598F9702}.Release|x86.Build.0 = Release|Any CPU
+		{3F073779-992D-4643-BC3C-BB5172682E76}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3F073779-992D-4643-BC3C-BB5172682E76}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3F073779-992D-4643-BC3C-BB5172682E76}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{3F073779-992D-4643-BC3C-BB5172682E76}.Debug|x64.Build.0 = Debug|Any CPU
+		{3F073779-992D-4643-BC3C-BB5172682E76}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{3F073779-992D-4643-BC3C-BB5172682E76}.Debug|x86.Build.0 = Debug|Any CPU
+		{3F073779-992D-4643-BC3C-BB5172682E76}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3F073779-992D-4643-BC3C-BB5172682E76}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3F073779-992D-4643-BC3C-BB5172682E76}.Release|x64.ActiveCfg = Release|Any CPU
+		{3F073779-992D-4643-BC3C-BB5172682E76}.Release|x64.Build.0 = Release|Any CPU
+		{3F073779-992D-4643-BC3C-BB5172682E76}.Release|x86.ActiveCfg = Release|Any CPU
+		{3F073779-992D-4643-BC3C-BB5172682E76}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
