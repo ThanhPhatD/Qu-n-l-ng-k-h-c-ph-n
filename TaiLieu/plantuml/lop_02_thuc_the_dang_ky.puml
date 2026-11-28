@@ -1,0 +1,147 @@
+@startuml lop_02_thuc_the_dang_ky
+title Lớp thực thể - học kỳ, đợt, lớp học phần, đăng ký (Models/, Data/Repositories.cs)
+skinparam classAttributeIconSize 0
+
+class HocKyInfo {
+  +MaHK : string
+  +NamHoc : string
+  +LoaiHK : string
+  +NgayBatDau : DateTime
+  +NgayKetThuc : DateTime
+}
+class DotDangKy {
+  +MaDot : int
+  +MaHK : string
+  +KhoaApDung : short
+  +ThoiGianMo : DateTime
+  +ThoiGianDong : DateTime
+  +HanDieuChinh : DateTime
+  +TinChiToiThieu : byte
+  +TinChiToiDa : byte
+  +TrangThai : string
+  +DangMo(khoaHoc, luc) : bool
+  +KiemTraTinChi(tongHienTai, them) : bool
+  +ConHanDieuChinh(luc) : bool
+  +DangDieuChinh(luc) : bool
+}
+class LopHocPhan {
+  +MaLHP : string
+  +MaHP : string
+  +MaHK : string
+  +MaGV : string
+  +SiSoToiDa : short
+  +SiSoToiThieu : short
+  +SiSoHienTai : short
+  +TrangThai : string
+  +MaLHPGhepVao : string
+  +ConCho() : bool
+  +ThieuSiSo : bool
+  +TrungLich(ds) : LopHocPhan
+}
+class LichHoc {
+  +MaLich : int
+  +MaLHP : string
+  +MaPhong : string
+  +Thu : byte
+  +TietBatDau : byte
+  +SoTiet : byte
+  +TuanBatDau : byte
+  +TuanKetThuc : byte
+  +TrungVoi(khac) : bool
+}
+class PhongHoc {
+  +MaPhong : string
+  +SucChua : short
+  +LoaiPhong : string
+}
+class DangKy {
+  +MaDK : long
+  +MaSV : string
+  +MaLHP : string
+  +ThoiDiemDangKy : DateTime
+  +TrangThai : string
+}
+class DangKyCuaSV {
+  +MaDK : long
+  +TrangThai : string
+  +ThoiDiemDangKy : DateTime
+}
+class YeuCauMoLop {
+  +MaYC : int
+  +MaSV : string
+  +MaHP : string
+  +NgayGui : DateTime
+  +LyDo : string
+}
+class YeuCauHuy {
+  +MaDK : long
+  +MaSV : string
+  +MaLHP : string
+  +LyDoHuy : string
+  +TongTinChi : int
+  +TinChiSauHuy : int
+}
+class ThongBao {
+  +MaTB : long
+  +TieuDe : string
+  +NoiDung : string
+  +ThoiDiemGui : DateTime
+  +DaDoc : bool
+}
+class NhatKyDong {
+  +MaNK : long
+  +TenDangNhap : string
+  +ThoiDiem : DateTime
+  +HanhDong : string
+  +DoiTuong : string
+  +DiaChiIP : string
+}
+class KetQuaDangKy {
+  +ThanhCong : bool
+  +LyDo : LyDoTuChoi
+  +TieuDe : string
+  +ChiTiet : string
+  +Ok(tieuDe, chiTiet) : KetQuaDangKy
+  +TuChoi(lyDo, tieuDe, chiTiet) : KetQuaDangKy
+}
+enum LyDoTuChoi {
+  NgoaiThoiGian
+  TaiKhoanBiKhoa
+  DaCoLopCungHP
+  ChuaDatTienQuyet
+  TrungLich
+  LopDay
+  VuotTinChi
+  DaDangKy
+  KhongHopLe
+}
+class TrangThaiLHP <<static>> {
+  CHO_CONG_BO, DANG_MO, DONG_DANG_KY
+  DA_CHOT, DANG_GIANG_DAY
+  DA_KET_THUC, DA_HUY, DA_GHEP
+}
+class TrangThaiDangKy <<static>> {
+  DA_DANG_KY, CHO_DUYET_HUY, DA_HUY
+}
+class SinhVien
+class HocPhan
+class NguoiDung
+
+DotDangKy --> HocKyInfo : MaHK
+LopHocPhan --> HocKyInfo : MaHK
+LopHocPhan --> HocPhan : MaHP
+LopHocPhan "0..1" --> "0..1" LopHocPhan : ghép vào
+LopHocPhan "1" *-- "*" LichHoc
+LichHoc --> PhongHoc : MaPhong
+DangKy --> SinhVien : MaSV
+DangKy --> LopHocPhan : MaLHP
+DangKyCuaSV "1" --> "1" LopHocPhan : Lop
+YeuCauMoLop --> SinhVien
+YeuCauMoLop --> HocPhan
+YeuCauHuy ..> DangKy : CHO_DUYET_HUY
+ThongBao --> NguoiDung
+NhatKyDong --> NguoiDung
+KetQuaDangKy --> LyDoTuChoi
+LopHocPhan ..> TrangThaiLHP
+DangKy ..> TrangThaiDangKy
+@enduml

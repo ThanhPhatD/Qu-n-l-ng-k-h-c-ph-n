@@ -1,0 +1,46 @@
+@startuml tuan_tu_05_sao_luu_phuc_hoi
+title UC13 - Sao lưu và phục hồi cơ sở dữ liệu (DieuKhienQuanTri)
+actor "Quản trị viên" as QT
+participant "QuanTriController" as C
+participant "DieuKhienQuanTri" as QL
+participant "IQuanTriRepository" as QR
+participant "IDanhMucRepository" as DM
+database "SQL Server (master, msdb)" as DB
+
+== Sao lưu ==
+QT -> C : POST /QuanTri/ThucHienSaoLuu
+C -> QL : SaoLuu(nguoi, ip)
+QL -> QR : SaoLuu()
+QR -> DB : BACKUP DATABASE [tên CSDL] TO DISK = tệp .bak (tên có mili giây)
+DB --> QR : (tep, thuMuc)
+QL -> DM : GhiNhatKy(nguoi, "SAO_LUU_CSDL", tep, ip)
+QL --> C : KetQuaThaoTac(true, "Đã sao lưu ...")
+note right of QL : SqlException được bắt và trả KetQuaThaoTac(false, lý do)
+
+== Xem các bản sao lưu ==
+QT -> C : GET /QuanTri/SaoLuu
+C -> QL : CacBanSaoLuu()
+QL -> QR : CacBanSaoLuu()
+QR -> DB : SELECT TOP 20 ... FROM msdb.dbo.backupset (CSDL hiện tại)
+QL --> C : (Ds, Loi)
+C --> QT : View(TrangSaoLuu)
+
+== Phục hồi ==
+QT -> C : POST /QuanTri/PhucHoi {Ma}
+C -> QL : PhucHoi(maBanSaoLuu, nguoi, ip)
+QL -> QR : CacBanSaoLuu()
+alt không thấy bản sao lưu hoặc tệp không còn (TonTai = false)
+  QL --> C : KetQuaThaoTac(false)
+end
+QL -> QR : SaoLuu("_truoc_phuc_hoi")
+note right of QL : nếu bản an toàn lỗi thì dừng, chưa phục hồi
+QL -> QR : PhucHoi(maBanSaoLuu)
+QR -> DB : ALTER DATABASE SET SINGLE_USER WITH ROLLBACK IMMEDIATE
+QR -> DB : RESTORE DATABASE FROM DISK = tệp trong msdb WITH FILE, REPLACE
+QR -> DB : finally: SET MULTI_USER (qua master), ClearAllPools
+QR -> QR : DbInitializer.ChayNangCap
+QR --> QL : tên tệp đã phục hồi
+QL -> DM : GhiNhatKy(nguoi, "PHUC_HOI_CSDL", tệp và thời điểm, ip)
+QL --> C : KetQuaThaoTac(true)
+C --> QT : Json(KetQuaThaoTac)
+@enduml

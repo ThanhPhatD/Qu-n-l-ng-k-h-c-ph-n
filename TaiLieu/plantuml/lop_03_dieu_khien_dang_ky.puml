@@ -1,0 +1,71 @@
+@startuml lop_03_dieu_khien_dang_ky
+title Lớp điều khiển UC04 và các repository
+skinparam classAttributeIconSize 0
+
+class SinhVienController <<biên>> {
+  +Index(hp)
+  +DangKy(yc)
+  +Huy(yc)
+  +YeuCauMoLop(yc)
+}
+class DieuKhienDangKy <<điều khiển>> {
+  +NapTrang(maSV, maHPChon) : TrangDangKy
+  +DangKy(maSV, maLHP, ip, maLHPCu) : KetQuaDangKy
+  +HuyDangKy(maSV, maDK, ip, guiYeuCau, lyDo) : KetQuaDangKy
+}
+interface IKetNoiKHTC {
+  +TinhHocPhi(maSV, tongTinChi) : decimal
+}
+class KetNoiKHTCGiaLap {
+  +DonGiaTinChi = 450000
+}
+interface ILopHocPhanRepository {
+  +DanhSachTheoHocKy(maHK)
+  +Lay(maLHP)
+  +LopCuaGiangVien(maGV, maHK)
+  +SinhMaLop(maHP, maHK)
+  +TaoLop(lop, lich)
+  +DoiTrangThai(maLHP, tuTrangThai, trangThaiMoi)
+  +HuyLop(maLHP, lyDo)
+  +GhepLop(maNguon, maDich)
+}
+interface IDangKyRepository {
+  +GiuChoVaDangKy(maSV, maLHP, ip) : int
+  +HuyDangKy(maDK, lyDo, ip) : int
+  +GuiYeuCauHuy(maDK, maSV, lyDo) : int
+  +CuaSinhVien(maSV, maHK)
+  +DanhSachLop(maLHP)
+}
+interface IDanhMucRepository {
+  +NguoiDung(tenDangNhap)
+  +SinhVien(maSV)
+  +HocKyHienTai()
+  +DotCuaKhoa(khoaHoc)
+  +CacDot(maHK)
+  +HocPhanCuaCTDT(maCTDT)
+  +DieuKien(maHP)
+  +TatCaDieuKien()
+  +KetQua(maSV)
+  +GuiThongBao(nguoiNhan, tieuDe, noiDung)
+  +GhiNhatKy(tenDangNhap, hanhDong, doiTuong, ip)
+  +GuiYeuCauMoLop(maSV, maHP, lyDo)
+}
+class LopHocPhanRepository
+class DangKyRepository
+class DanhMucRepository
+
+SinhVienController --> DieuKhienDangKy
+SinhVienController --> IDanhMucRepository
+DieuKhienDangKy --> IDanhMucRepository
+DieuKhienDangKy --> ILopHocPhanRepository
+DieuKhienDangKy --> IDangKyRepository
+DieuKhienDangKy --> IKetNoiKHTC
+KetNoiKHTCGiaLap ..|> IKetNoiKHTC
+LopHocPhanRepository ..|> ILopHocPhanRepository
+DangKyRepository ..|> IDangKyRepository
+DanhMucRepository ..|> IDanhMucRepository
+note right of DangKyRepository
+  GiuChoVaDangKy gọi sp_GiuChoVaDangKy,
+  HuyDangKy gọi sp_HuyDangKy
+end note
+@enduml

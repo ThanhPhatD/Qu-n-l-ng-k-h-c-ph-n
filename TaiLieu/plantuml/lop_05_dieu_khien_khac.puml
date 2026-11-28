@@ -1,0 +1,144 @@
+@startuml lop_05_dieu_khien_khac
+title Lớp điều khiển còn lại (UC02, UC03, UC05, UC07, UC08, UC09, UC12, UC13)
+skinparam classAttributeIconSize 0
+
+class TaiKhoanController <<biên>>
+class CoVanController <<biên>>
+class HocPhanController <<biên>>
+class QuanTriController <<biên>> {
+  +Index()
+  +TaiKhoan(vaiTro, tuKhoa)
+  +TaoTaiKhoan(t)
+  +Khoa(yc)
+  +DatLaiMatKhau(yc)
+  +NhatKy(loc)
+  +SaoLuu()
+  +ThucHienSaoLuu()
+  +PhucHoi(yc : YeuCauPhucHoi)
+  +DoiVaiTro(yc : YeuCauDoiVaiTro)
+}
+class ThongKeController <<biên>>
+class TraCuuController <<biên>>
+class ThoiKhoaBieuController <<biên>>
+class InAnController <<biên>>
+
+class DieuKhienTaiKhoan {
+  +HoSo(tenDangNhap)
+  +DoiEmail(tenDangNhap, email, ip)
+  +DoiMatKhau(tenDangNhap, cu, moi, nhapLai, ip)
+}
+class DieuKhienCoVan {
+  +NapTrang(maGV, maLopSH) : TrangCoVan
+  +ChiTiet(maGV, maSV)
+  +NhacNho(maGV, maLopSH, chon, loiNhan, ip)
+}
+class DieuKhienHocPhan {
+  +Tim(tuKhoa, maKhoa)
+  +LuuHocPhan(hp, nguoi, ip)
+  +XoaHocPhan(maHP, nguoi, ip)
+  +ThemDieuKien(dk, nguoi, ip)
+  +XoaDieuKien(maHP, maHPDieuKien, nguoi, ip)
+  +LuuHocPhanVaoCTDT(n, nguoi, ip)
+  +BoKhoiCTDT(maCTDT, maHP, nguoi, ip)
+  +NhapCSV(luong, nguoi, ip)
+}
+class DieuKhienThongKe {
+  +NapTrang(trangThai, khoa) : TrangThongKe
+  +CsvLop(t)
+  +CsvHocPhan(t)
+  +CsvSinhVienThieu(t)
+  +CsvSoLieuTong(t)
+}
+class DieuKhienThoiKhoaBieu {
+  +TkbSinhVien(maSV, tuan)
+  +TkbGiangVien(maGV, tenGV, tuan)
+  +PhieuDangKy(maSV)
+  +Csv(t)
+  +Ics(t)
+}
+class DieuKhienTraCuu {
+  +Tim(tuKhoa, caChuaMoLop)
+  +ChiTiet(maHP)
+}
+class DieuKhienQuanTri {
+  +ThongKeVaiTro()
+  +DanhSachTaiKhoan(vaiTro, tuKhoa)
+  +NhatKy(loc)
+  +TaoTaiKhoan(t, nguoi, ip)
+  +DatKhoa(tenDangNhap, khoa, nguoi, ip)
+  +DatLaiMatKhau(tenDangNhap, matKhau, nguoi, ip)
+  +SaoLuu(nguoi, ip)
+  +CacBanSaoLuu() : (Ds, Loi)
+  +PhucHoi(maBanSaoLuu : int, nguoi, ip)
+  +DoiVaiTro(yc, nguoi, ip)
+}
+interface ITaiKhoanRepository
+interface ICoVanRepository
+interface IHocPhanQuanLyRepository
+interface IThongKeRepository
+interface ITraCuuRepository
+interface IQuanTriRepository {
+  +ThongKeVaiTro()
+  +DanhSachTaiKhoan(vaiTro, tuKhoa)
+  +TaoTaiKhoan(t, matKhauBam)
+  +DatHoatDong(tenDangNhap, hoatDong)
+  +DatMatKhau(tenDangNhap, matKhauBam)
+  +NhatKy(loc, coTrang)
+  +SaoLuu(hauTo) : (Tep, ThuMuc)
+  +CacBanSaoLuu() : List<BanSaoLuu>
+  +PhucHoi(maBanSaoLuu : int) : string
+  +DoiVaiTro(yc) : (KetQua, VaiTroCu, BangVuong)
+}
+interface IDanhMucRepository
+
+TaiKhoanController --> DieuKhienTaiKhoan
+CoVanController --> DieuKhienCoVan
+HocPhanController --> DieuKhienHocPhan
+ThongKeController --> DieuKhienThongKe
+TraCuuController --> DieuKhienTraCuu
+ThoiKhoaBieuController --> DieuKhienThoiKhoaBieu
+InAnController --> DieuKhienThoiKhoaBieu
+QuanTriController --> DieuKhienQuanTri
+DieuKhienTaiKhoan --> ITaiKhoanRepository
+DieuKhienCoVan --> ICoVanRepository
+DieuKhienHocPhan --> IHocPhanQuanLyRepository
+DieuKhienThongKe --> IThongKeRepository
+DieuKhienTraCuu --> ITraCuuRepository
+DieuKhienTraCuu --> IThongKeRepository
+DieuKhienQuanTri --> IQuanTriRepository
+DieuKhienQuanTri --> IDanhMucRepository
+DieuKhienTaiKhoan --> IDanhMucRepository
+DieuKhienCoVan --> IDanhMucRepository
+DieuKhienHocPhan --> IDanhMucRepository
+DieuKhienThongKe --> IDanhMucRepository
+DieuKhienThoiKhoaBieu --> IDanhMucRepository
+class BanSaoLuu {
+  +Ma : int
+  +Tep : string
+  +ThoiGian : DateTime
+  +KichThuoc : decimal
+  +ViTri : int
+  +TonTai : bool
+}
+class YeuCauDoiVaiTro {
+  +TenDangNhap : string
+  +VaiTro : string
+  +MaKhoa : string
+  +HocVi : string
+  +PhongBan : string
+}
+enum KetQuaDoiVaiTro {
+  DaDoi
+  KhongTimThay
+  LaSinhVien
+  TrungVaiTro
+  VuongDuLieu
+}
+class YeuCauPhucHoi {
+  +Ma : int
+}
+IQuanTriRepository ..> BanSaoLuu
+IQuanTriRepository ..> YeuCauDoiVaiTro
+IQuanTriRepository ..> KetQuaDoiVaiTro
+QuanTriController ..> YeuCauPhucHoi
+@enduml

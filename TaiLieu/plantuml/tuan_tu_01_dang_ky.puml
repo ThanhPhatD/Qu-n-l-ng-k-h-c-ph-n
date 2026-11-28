@@ -1,0 +1,65 @@
+@startuml tuan_tu_01_dang_ky
+title UC04.1 - Đăng ký lớp học phần (DieuKhienDangKy.DangKy)
+actor "Sinh viên" as SV
+participant "SinhVienController" as C
+participant "DieuKhienDangKy" as DK
+participant "IDanhMucRepository" as DM
+participant "ILopHocPhanRepository" as LR
+participant "IDangKyRepository" as KR
+participant "IKetNoiKHTC" as TC
+database "SQL Server" as DB
+
+SV -> C : POST /SinhVien/DangKy {MaLHP, MaLHPCu}
+C -> DK : DangKy(maSV, maLHP, ip, maLHPCu)
+DK -> DM : SinhVien(maSV)
+DK -> LR : Lay(maLHP)
+alt không có sinh viên hoặc lớp
+  DK --> C : TuChoi(KhongHopLe)
+end
+DK -> DM : DotCuaKhoa(sv.KhoaHoc)
+alt đợt null, khác học kỳ của lớp hoặc DotDangKy.DangMo = false (2a)
+  DK --> C : TuChoi(NgoaiThoiGian)
+end
+alt sv.BiKhoaDangKy
+  DK --> C : TuChoi(TaiKhoanBiKhoa)
+end
+DK -> KR : CuaSinhVien(maSV, lop.MaHK)
+opt chuyển lớp (maLHPCu khác null)
+  note right of DK : lớp cũ phải cùng học phần, nếu không thì KhongHopLe
+end
+alt đã có đúng lớp này trong danh sách
+  DK --> C : TuChoi(DaDangKy)
+end
+alt đã có lớp khác của cùng học phần (5a)
+  DK --> C : TuChoi(DaCoLopCungHP)
+end
+DK -> DM : KetQua(maSV)
+DK -> DM : DieuKien(lop.MaHP)
+note right of DK : DieuKienHocPhan.ThoaMan(kq) cho từng điều kiện
+alt còn điều kiện chưa thỏa (6a)
+  DK --> C : TuChoi(ChuaDatTienQuyet)
+end
+note right of DK : LopHocPhan.TrungLich(các lớp còn lại) so từng buổi bằng LichHoc.TrungVoi
+alt trùng lịch (7a)
+  DK --> C : TuChoi(TrungLich)
+end
+note right of DK : DotDangKy.KiemTraTinChi(tongHienTai, lop.SoTinChi)
+alt vượt tín chỉ tối đa (9a)
+  DK --> C : TuChoi(VuotTinChi)
+end
+DK -> KR : GiuChoVaDangKy(maSV, maLHP, ip)
+KR -> DB : EXEC sp_GiuChoVaDangKy
+DB --> KR : 0, 1 hoặc 2
+alt trả 1 (lớp đầy hoặc không còn mở: 8a, 10a)
+  DK --> C : TuChoi(LopDay)
+else trả 2 (đã có đăng ký còn hiệu lực)
+  DK --> C : TuChoi(DaDangKy)
+end
+opt chuyển lớp
+  DK -> KR : HuyDangKy(dkCu.MaDK, "Chuyển sang lớp ...", ip)
+  DK --> C : Ok("Chuyển lớp thành công")
+end
+DK -> TC : TinhHocPhi(maSV, tongHienTai + lop.SoTinChi)
+DK --> C : Ok("Đăng ký thành công")
+C --> SV : Json(KetQuaDangKy)
+@enduml

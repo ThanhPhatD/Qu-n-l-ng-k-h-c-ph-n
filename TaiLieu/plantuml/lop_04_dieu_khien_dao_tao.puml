@@ -1,0 +1,99 @@
+@startuml lop_04_dieu_khien_dao_tao
+title Lớp điều khiển phía Phòng Đào tạo và cố vấn học tập (UC08, UC10, UC11)
+skinparam classAttributeIconSize 0
+
+class DaoTaoController <<biên>> {
+  +Index()
+  +KiemTraLich(nhap)
+  +MoLop(nhap)
+  +ThaoTac(yc)
+  +XemGhep(yc)
+  +Ghep(yc)
+  +Dot(yc)
+  +KiemTraSua(nhap)
+  +SuaLop(nhap)
+  +TuChoiYeuCau(yc)
+}
+class DotDangKyController <<biên>> {
+  +Index()
+  +Luu(nhap)
+  +Xoa(yc)
+  +TrangThai(yc)
+}
+class DuyetHuyController <<biên>> {
+  +Index()
+  +XuLy(yc)
+}
+class DieuKhienLopHocPhan <<điều khiển>> {
+  +NapTrang() : TrangQuanLyLop
+  +KiemTraLich(nhap) : List<DongKiemTra>
+  +MoLop(nhap, nguoiThucHien, ip) : KetQuaThaoTac
+  +CongBo(maLHP, nguoi, ip)
+  +DongDangKy(maLHP, nguoi, ip)
+  +ChotDanhSach(maLHP, duyTri, nguoi, ip)
+  +HuyLop(maLHP, nguoi, ip)
+  +XemGhep(maNguon)
+  +GhepLop(maNguon, maDich, nguoi, ip)
+  +DoiTrangThaiDot(maDot, mo, nguoi, ip)
+  +TuChoiYeuCau(maYC, nguoi, ip)
+}
+class DieuKhienSuaLop <<điều khiển>> {
+  +KiemTra(nhap) : List<DongKiemTra>
+  +Luu(nhap, nguoi, ip) : KetQuaThaoTac
+}
+class DieuKhienDotDangKy <<điều khiển>> {
+  +NapTrang() : TrangDotDangKy
+  +Luu(nhap, nguoi, ip)
+  +Xoa(maDot, nguoi, ip)
+  +DoiTrangThai(maDot, mo, nguoi, ip)
+}
+class DieuKhienDuyetHuy <<điều khiển>> {
+  +PhamVi(tenDangNhap, vaiTro)
+  +NapTrang(tenDangNhap, vaiTro) : TrangDuyetHuy
+  +Duyet(maDK, nguoi, vaiTro, ip) : KetQuaThaoTac
+  +TuChoi(maDK, lyDoTuChoi, nguoi, vaiTro, ip) : KetQuaThaoTac
+}
+interface ISuaLopRepository {
+  +CapNhat(maLHP, trangThaiChoPhep, maGV, siSoToiDa, siSoToiThieu, ghiChu, lichMoi) : bool
+}
+interface IDotDangKyRepository {
+  +HocKy()
+  +CacKhoaHoc()
+  +TatCa()
+  +Lay(maDot)
+  +TrungKhoa(maHK, khoa, boQuaMaDot)
+  +Tao(d)
+  +CapNhat(d)
+  +Xoa(maDot)
+  +SinhVienCuaKhoa(khoa)
+}
+interface IDuyetHuyRepository {
+  +LopCoVan(maGV)
+  +DangCho(maHK, lopSH)
+  +DemDangCho(maHK, lopSH)
+  +Lay(maDK, maHK)
+  +TuChoi(maDK) : int
+}
+interface ILopHocPhanRepository
+interface IDangKyRepository
+interface IDanhMucRepository
+
+DaoTaoController --> DieuKhienLopHocPhan
+DaoTaoController --> DieuKhienSuaLop
+DaoTaoController --> DieuKhienDotDangKy
+DotDangKyController --> DieuKhienDotDangKy
+DuyetHuyController --> DieuKhienDuyetHuy
+DieuKhienLopHocPhan --> IDanhMucRepository
+DieuKhienLopHocPhan --> ILopHocPhanRepository
+DieuKhienLopHocPhan --> IDangKyRepository
+DieuKhienSuaLop --> DieuKhienLopHocPhan : KiemTraLich
+DieuKhienSuaLop --> ILopHocPhanRepository
+DieuKhienSuaLop --> IDangKyRepository
+DieuKhienSuaLop --> IDanhMucRepository
+DieuKhienSuaLop --> ISuaLopRepository
+DieuKhienDotDangKy --> IDotDangKyRepository
+DieuKhienDotDangKy --> IDanhMucRepository
+DieuKhienDuyetHuy --> IDuyetHuyRepository
+DieuKhienDuyetHuy --> IDangKyRepository : HuyDangKy
+DieuKhienDuyetHuy --> IDanhMucRepository
+@enduml

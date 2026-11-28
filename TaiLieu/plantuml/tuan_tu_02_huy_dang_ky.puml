@@ -1,0 +1,40 @@
+@startuml tuan_tu_02_huy_dang_ky
+title UC04.2 - Hủy đăng ký (DieuKhienDangKy.HuyDangKy)
+actor "Sinh viên" as SV
+participant "SinhVienController" as C
+participant "DieuKhienDangKy" as DK
+participant "IDanhMucRepository" as DM
+participant "IDangKyRepository" as KR
+database "SQL Server" as DB
+
+SV -> C : POST /SinhVien/Huy {MaDK, GuiYeuCau=false}
+C -> DK : HuyDangKy(maSV, maDK, ip, guiYeuCau, lyDo)
+DK -> DM : SinhVien(maSV)
+DK -> DM : DotCuaKhoa(sv.KhoaHoc)
+DK -> KR : CuaSinhVien(maSV, dot.MaHK)
+alt không có bản DA_DANG_KY với MaDK này
+  DK --> C : TuChoi(KhongHopLe)
+else DotDangKy.ConHanDieuChinh = false (4a)
+  DK --> C : TuChoi(NgoaiThoiGian)
+else lớp DA_CHOT, DANG_GIANG_DAY hoặc DA_KET_THUC (4b)
+  DK --> C : TuChoi(KhongHopLe)
+end
+
+alt Trong thời gian đăng ký (chưa đến ThoiGianDong), hoặc sau đó nhưng số tín chỉ còn lại >= TinChiToiThieu
+  DK -> KR : HuyDangKy(maDK, lyDo, ip)
+  KR -> DB : EXEC sp_HuyDangKy (DANG_KY = DA_HUY, SiSoHienTai - 1)
+  DK --> C : Ok("Đã hủy đăng ký")
+else Trong thời gian điều chỉnh (DangDieuChinh) và số tín chỉ còn lại < TinChiToiThieu
+  alt guiYeuCau = false (lần gọi đầu)
+    DK --> C : TuChoi(VuotTinChi) gợi ý gửi yêu cầu cho cố vấn
+    C --> SV : giao diện hỏi lý do
+    SV -> C : POST /SinhVien/Huy {MaDK, GuiYeuCau=true, LyDo}
+    C -> DK : HuyDangKy(..., guiYeuCau = true, lyDo)
+  end
+  DK -> KR : GuiYeuCauHuy(maDK, maSV, lyDo)
+  KR -> DB : UPDATE DANG_KY SET TrangThai = CHO_DUYET_HUY, LyDoHuy
+  DK --> C : Ok("Đã gửi yêu cầu hủy")
+end
+C --> SV : Json(KetQuaDangKy)
+note over DK, DB : Bản CHO_DUYET_HUY vẫn giữ chỗ, chưa trả sĩ số. Việc duyệt xem sơ đồ UC08.
+@enduml

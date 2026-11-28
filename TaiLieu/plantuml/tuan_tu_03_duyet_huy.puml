@@ -1,0 +1,38 @@
+@startuml tuan_tu_03_duyet_huy
+title UC08 - Duyệt hoặc từ chối yêu cầu hủy (DieuKhienDuyetHuy)
+actor "CVHT / Phòng Đào tạo" as U
+participant "DuyetHuyController" as C
+participant "DieuKhienDuyetHuy" as DH
+participant "IDuyetHuyRepository" as HR
+participant "IDangKyRepository" as KR
+participant "IDanhMucRepository" as DM
+database "SQL Server" as DB
+
+U -> C : POST /DuyetHuy/XuLy {MaDK, Duyet, LyDo}
+alt Duyet = true
+  C -> DH : Duyet(maDK, nguoi, vaiTro, ip)
+else Duyet = false
+  C -> DH : TuChoi(maDK, lyDo, nguoi, vaiTro, ip)
+  note right of DH : lý do tối đa 300 ký tự
+end
+group LayTrongPhamVi (phương thức private)
+  DH -> HR : LopCoVan(nguoi) khi vai trò là GIANG_VIEN
+  note right of DH : CHUYEN_VIEN và QUAN_TRI: phạm vi null = mọi lớp sinh hoạt
+  DH -> DM : HocKyHienTai()
+  DH -> HR : Lay(maDK, maHK)
+  note right of DH : lỗi nếu không có quyền, yêu cầu không còn chờ duyệt, hoặc sinh viên ngoài lớp cố vấn
+end
+alt Duyệt
+  DH -> KR : HuyDangKy(maDK, "Đã duyệt hủy: lý do", ip)
+  KR -> DB : EXEC sp_HuyDangKy (DA_HUY, trả chỗ)
+  DH -> DM : GhiNhatKy(nguoi, "DUYET_HUY", maSV:maLHP, ip)
+  DH -> DM : GuiThongBao(maSV, "Yêu cầu hủy lớp ... đã được duyệt", ...)
+else Từ chối
+  DH -> HR : TuChoi(maDK)
+  HR -> DB : UPDATE DANG_KY SET TrangThai = DA_DANG_KY, LyDoHuy = NULL WHERE TrangThai = CHO_DUYET_HUY
+  DH -> DM : GhiNhatKy(nguoi, "TU_CHOI_HUY", maSV:maLHP, ip)
+  DH -> DM : GuiThongBao(maSV, "Yêu cầu hủy lớp ... chưa được chấp nhận", lý do)
+end
+DH --> C : KetQuaThaoTac
+C --> U : Json(KetQuaThaoTac)
+@enduml

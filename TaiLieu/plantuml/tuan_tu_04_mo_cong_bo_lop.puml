@@ -1,0 +1,49 @@
+@startuml tuan_tu_04_mo_cong_bo_lop
+title UC10.1 - Mở lớp học phần và công bố (DieuKhienLopHocPhan)
+actor "Phòng Đào tạo" as PDT
+participant "DaoTaoController" as C
+participant "DieuKhienLopHocPhan" as LH
+participant "IDanhMucRepository" as DM
+participant "ILopHocPhanRepository" as LR
+database "SQL Server" as DB
+
+PDT -> C : POST /DaoTao/KiemTraLich {LopNhap}
+C -> LH : KiemTraLich(nhap)
+LH -> DM : HocKyHienTai()
+LH -> DM : Phong()
+LH -> LR : DanhSachTheoHocKy(maHK)
+note right of LH : kiểm tra trùng buổi trong lớp, trùng phòng (8a), trùng lịch giảng viên (8a), sức chứa phòng (8b, cảnh báo)
+LH --> C : List<DongKiemTra> (ok, loi, canhbao)
+C --> PDT : Json
+
+PDT -> C : POST /DaoTao/MoLop {LopNhap}
+C -> LH : MoLop(nhap, nguoi, ip)
+LH -> DM : TatCaHocPhan()
+LH -> LH : KiemTraLich(nhap)
+alt còn dòng "loi"
+  LH --> C : KetQuaThaoTac(false)
+end
+LH -> LR : SinhMaLop(maHP, maHK)
+LH -> LR : TaoLop(lop, lich) trạng thái CHO_CONG_BO
+LR -> DB : INSERT LOP_HOC_PHAN, LICH_HOC
+LH -> DM : GhiNhatKy(nguoi, "MO_LOP", maLHP, ip)
+opt mở theo yêu cầu của sinh viên (MaYC)
+  LH -> DM : YeuCau(maYC)
+  LH -> DM : CapNhatYeuCau(maYC, "DA_MO_LOP")
+  LH -> DM : GuiThongBao(maSV, "Đã mở lớp ...")
+end
+LH --> C : KetQuaThaoTac(true, "Đã lưu lớp ... ở trạng thái Chờ công bố")
+
+PDT -> C : POST /DaoTao/ThaoTac {MaLHP, HanhDong = cong-bo}
+C -> LH : CongBo(maLHP, nguoi, ip)
+LH -> LR : Lay(maLHP)
+alt chưa có giảng viên hoặc chưa có lịch (6a)
+  LH --> C : KetQuaThaoTac(false)
+end
+LH -> LR : DoiTrangThai(maLHP, [CHO_CONG_BO], DANG_MO)
+LR -> DB : UPDATE LOP_HOC_PHAN SET TrangThai
+LH -> DM : GhiNhatKy(nguoi, "CONG_BO_LOP", maLHP, ip)
+LH -> DM : GuiThongBao(maGV, "Lớp ... đã được công bố")
+LH --> C : KetQuaThaoTac(true)
+C --> PDT : Json
+@enduml

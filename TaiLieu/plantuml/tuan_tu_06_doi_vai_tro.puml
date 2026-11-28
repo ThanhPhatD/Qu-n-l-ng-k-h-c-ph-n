@@ -1,0 +1,40 @@
+@startuml tuan_tu_06_doi_vai_tro
+title UC13 - Đổi vai trò tài khoản (DieuKhienQuanTri.DoiVaiTro)
+actor "Quản trị viên" as QT
+participant "QuanTriController" as C
+participant "DieuKhienQuanTri" as QL
+participant "IQuanTriRepository" as QR
+participant "IDanhMucRepository" as DM
+database "SQL Server" as DB
+
+QT -> C : POST /QuanTri/DoiVaiTro {YeuCauDoiVaiTro}
+C -> QL : DoiVaiTro(yc, nguoi, ip)
+alt tự đổi vai trò của chính mình
+  QL --> C : KetQuaThaoTac(false)
+else vai trò mới ngoài ba vai trò cho phép, hoặc thiếu thông tin vai trò mới
+  QL --> C : KetQuaThaoTac(false)
+end
+QL -> QR : DoiVaiTro(yc)
+group một giao dịch
+  QR -> DB : SELECT VaiTro FROM NGUOI_DUNG WITH (UPDLOCK)
+  alt không tìm thấy, là SINH_VIEN, hoặc đã đúng vai trò mới
+    QR --> QL : KhongTimThay, LaSinhVien hoặc TrungVaiTro
+    QL --> C : KetQuaThaoTac(false)
+  end
+  QR -> DB : DELETE dòng bảng con cũ
+  alt lỗi khóa ngoại 547 (lớp đang dạy, cố vấn lớp ...)
+    DB --> QR : lỗi 547
+    QR -> DB : ROLLBACK
+    QR --> QL : VuongDuLieu, VaiTroCu, BangVuong
+    QL --> C : KetQuaThaoTac(false)
+  end
+  QR -> DB : INSERT dòng bảng con mới
+  QR -> DB : UPDATE NGUOI_DUNG SET VaiTro
+  QR -> DB : COMMIT
+  QR --> QL : DaDoi, VaiTroCu
+end
+QL -> DM : GhiNhatKy(nguoi, "DOI_VAI_TRO", tenDangNhap: cũ -> mới, ip)
+QL --> C : KetQuaThaoTac(true)
+C --> QT : Json(KetQuaThaoTac)
+note over C, DB : Yêu cầu kế tiếp của người bị đổi: OnValidatePrincipal đọc lại NGUOI_DUNG, vai trò khác nên đăng xuất phiên cũ
+@enduml

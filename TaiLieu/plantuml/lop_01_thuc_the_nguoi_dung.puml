@@ -1,0 +1,87 @@
+@startuml lop_01_thuc_the_nguoi_dung
+title Lớp thực thể - người dùng và danh mục đào tạo (Models/)
+skinparam classAttributeIconSize 0
+left to right direction
+
+class NguoiDung {
+  +TenDangNhap : string
+  +MatKhauBam : string
+  +HoTen : string
+  +Email : string
+  +VaiTro : string
+  +DangHoatDong : bool
+}
+class SinhVien {
+  +MaSV : string
+  +HoTen : string
+  +KhoaHoc : short
+  +BiKhoaDangKy : bool
+  +MaLopSH : string
+  +MaCTDT : string
+}
+class GiangVienInfo {
+  +MaGV : string
+  +HoTen : string
+  +HocVi : string
+  +MaKhoa : string
+}
+class LopSinhHoat {
+  +MaLopSH : string
+  +TenLop : string
+  +KhoaHoc : short
+  +MaGVCoVan : string
+}
+class CTDTInfo {
+  +MaCTDT : string
+  +TenNganh : string
+  +KhoaApDung : short
+  +TongTinChi : short
+}
+class KhoaInfo {
+  +MaKhoa : string
+  +TenKhoa : string
+}
+class HocPhan {
+  +MaHP : string
+  +TenHP : string
+  +SoTinChi : byte
+  +LoaiHP : string
+  +MaKhoa : string
+}
+class HocPhanTrongCTDT {
+  +BatBuoc : bool
+  +HocKyGoiY : byte
+}
+class DieuKienHocPhan {
+  +MaHP : string
+  +MaHPDieuKien : string
+  +LoaiDieuKien : string
+  +DiemToiThieu : decimal
+  +ThoaMan(kq : KetQuaHocTap) : bool
+}
+class KetQuaHocTap {
+  +MaHP : string
+  +DiemTongKet : decimal
+  +DaDat : bool
+}
+class VaiTro <<static>> {
+  +SinhVien
+  +GiangVien
+  +ChuyenVien
+  +QuanTri
+}
+
+SinhVien --> NguoiDung : MaSV = TenDangNhap
+GiangVienInfo --> NguoiDung : MaGV = TenDangNhap
+SinhVien --> LopSinhHoat : MaLopSH
+SinhVien --> CTDTInfo : MaCTDT
+LopSinhHoat --> GiangVienInfo : cố vấn (MaGVCoVan)
+GiangVienInfo --> KhoaInfo
+HocPhan --> KhoaInfo
+HocPhanTrongCTDT --|> HocPhan
+CTDTInfo "1" -- "*" HocPhanTrongCTDT : CTDT_HOC_PHAN
+DieuKienHocPhan --> HocPhan : MaHP, MaHPDieuKien
+DieuKienHocPhan ..> KetQuaHocTap : ThoaMan
+KetQuaHocTap --> HocPhan
+NguoiDung ..> VaiTro
+@enduml
