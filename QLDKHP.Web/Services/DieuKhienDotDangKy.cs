@@ -18,7 +18,7 @@ public class DotNhap
 public class TrangDotDangKy
 {
     public List<DotDangKyChiTiet> Dot { get; set; } = new();
-    public List<HocKyInfo> HocKy { get; set; } = new();
+    public List<HocKyDot> HocKy { get; set; } = new();
     public List<short> KhoaHoc { get; set; } = new();
 }
 

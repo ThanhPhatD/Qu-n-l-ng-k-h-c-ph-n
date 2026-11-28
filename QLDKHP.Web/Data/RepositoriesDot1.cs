@@ -138,7 +138,7 @@ public class SuaLopRepository(IDbConnectionFactory db) : ISuaLopRepository
 }
 
 // ======================================================================== Thiết lập đợt đăng ký
-public class HocKyInfo
+public class HocKyDot
 {
     public string MaHK { get; set; } = "";
     public string NamHoc { get; set; } = "";
@@ -159,7 +159,7 @@ public class DotDangKyChiTiet : DotDangKy
 
 public interface IDotDangKyRepository
 {
-    Task<List<HocKyInfo>> HocKy();
+    Task<List<HocKyDot>> HocKy();
     Task<List<short>> CacKhoaHoc();
     Task<List<DotDangKyChiTiet>> TatCa();
     Task<DotDangKyChiTiet?> Lay(int maDot);
@@ -182,10 +182,10 @@ public class DotDangKyRepository(IDbConnectionFactory db) : IDotDangKyRepository
         FROM DOT_DANG_KY d JOIN HOC_KY hk ON hk.MaHK = d.MaHK
         """;
 
-    public async Task<List<HocKyInfo>> HocKy()
+    public async Task<List<HocKyDot>> HocKy()
     {
         using var c = db.Tao();
-        return (await c.QueryAsync<HocKyInfo>("SELECT * FROM HOC_KY ORDER BY NgayBatDau DESC")).ToList();
+        return (await c.QueryAsync<HocKyDot>("SELECT * FROM HOC_KY ORDER BY NgayBatDau DESC")).ToList();
     }
 
     public async Task<List<short>> CacKhoaHoc()
