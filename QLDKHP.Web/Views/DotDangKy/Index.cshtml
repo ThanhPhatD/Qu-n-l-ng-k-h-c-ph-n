@@ -1,0 +1,192 @@
+@model TrangDotDangKy
+@{
+    ViewData["Title"] = "Thiết lập đợt đăng ký";
+    var now = DateTime.Now;
+    (string Ten, string Mau) TrangThai(DotDangKy d) => d.TrangThai switch
+    {
+        "DANG_MO" when now > d.ThoiGianDong && now <= d.HanDieuChinh => ("Đang điều chỉnh", "tag-amber"),
+        "DANG_MO" when now > d.HanDieuChinh => ("Đang mở · quá hạn", "tag-red"),
+        "DANG_MO" => ("Đang mở", "tag-green"),
+        "DA_DONG" => ("Đã đóng", "tag-red"),
+        _ => ("Chưa mở", "tag-grey"),
+    };
+}
+
+<div class="d-flex flex-wrap align-items-end gap-2 mb-3">
+    <div>
+        <h1 class="page-title">Thiết lập đợt đăng ký</h1>
+        <div class="text-muted">Mỗi học kỳ có một đợt cho mỗi khóa: thời gian mở, đóng, hạn điều chỉnh và giới hạn tín chỉ.</div>
+    </div>
+    <button class="btn btn-primary ms-auto" id="nutTaoDot"><i class="bi bi-plus-lg me-1"></i>Tạo đợt mới</button>
+</div>
+
+<div class="panel">
+    @if (Model.Dot.Count == 0)
+    {
+        <div class="empty"><i class="bi bi-calendar-x"></i>Chưa có đợt đăng ký nào.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-app table-stack">
+                <thead><tr><th>Học kỳ · khóa</th><th>Đăng ký</th><th>Điều chỉnh đến</th><th>Tín chỉ</th><th>Sinh viên đã ĐK</th><th>Trạng thái</th><th class="text-end">Thao tác</th></tr></thead>
+                <tbody>
+                    @foreach (var d in Model.Dot)
+                    {
+                        var (ten, mau) = TrangThai(d);
+                        <tr id="dot-@d.MaDot">
+                            <td class="td-main">Khóa @d.KhoaApDung<div class="small text-muted">@d.TenHocKy</div></td>
+                            <td data-label="Đăng ký" class="small">@d.ThoiGianMo.ToString("HH:mm dd/MM/yyyy")<div>→ @d.ThoiGianDong.ToString("HH:mm dd/MM/yyyy")</div></td>
+                            <td data-label="Điều chỉnh đến" class="small">@d.HanDieuChinh.ToString("HH:mm dd/MM/yyyy")</td>
+                            <td data-label="Tín chỉ">@d.TinChiToiThieu–@d.TinChiToiDa</td>
+                            <td data-label="Sinh viên đã ĐK">@d.SoSinhVienDaDangKy / @d.SoSinhVien</td>
+                            <td data-label="Trạng thái"><span class="tag @mau">@ten</span></td>
+                            <td class="text-end text-nowrap td-actions">
+                                @if (d.TrangThai == "DANG_MO")
+                                {
+                                    <button class="btn btn-sm btn-outline-danger nut-trang-thai" data-dot="@d.MaDot" data-mo="false">Đóng đợt</button>
+                                }
+                                else
+                                {
+                                    <button class="btn btn-sm btn-outline-primary nut-trang-thai" data-dot="@d.MaDot" data-mo="true">Mở đợt</button>
+                                }
+                                <button class="btn btn-sm btn-light nut-sua-dot" data-dot="@d.MaDot" aria-label="Sửa đợt"><i class="bi bi-pencil"></i></button>
+                                @if (d.TrangThai == "CHUA_MO")
+                                {
+                                    <button class="btn btn-sm btn-light nut-xoa-dot" data-dot="@d.MaDot" data-ten="khóa @d.KhoaApDung – @d.TenHocKy" aria-label="Xóa đợt"><i class="bi bi-trash"></i></button>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<!-- Hộp thoại tạo/sửa đợt -->
+<div class="modal fade" id="hopDot" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-fullscreen-md-down">
+        <div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title" id="dotTieuDe">Tạo đợt đăng ký</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button></div>
+            <div class="modal-body">
+                <div class="row g-3">
+                    <div class="col-md-8">
+                        <label class="form-label fw-semibold" for="dotHocKy">Học kỳ</label>
+                        <select class="form-select" id="dotHocKy">
+                            @foreach (var h in Model.HocKy) { <option value="@h.MaHK">@h.Ten (@h.NgayBatDau.ToString("dd/MM/yyyy") – @h.NgayKetThuc.ToString("dd/MM/yyyy"))</option> }
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold" for="dotKhoa">Khóa áp dụng</label>
+                        <input class="form-control" id="dotKhoa" type="number" min="2000" max="2100" list="dsKhoa" />
+                        <datalist id="dsKhoa">@foreach (var k in Model.KhoaHoc) { <option value="@k"></option> }</datalist>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold" for="dotMo">Mở đăng ký</label>
+                        <input class="form-control" id="dotMo" type="datetime-local" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold" for="dotDong">Đóng đăng ký</label>
+                        <input class="form-control" id="dotDong" type="datetime-local" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold" for="dotHan">Hạn điều chỉnh</label>
+                        <input class="form-control" id="dotHan" type="datetime-local" />
+                        <div class="form-text">Sau giờ đóng, sinh viên còn hủy được đến hạn này.</div>
+                    </div>
+                    <div class="col-md-4 col-6">
+                        <label class="form-label fw-semibold" for="dotMin">Tín chỉ tối thiểu</label>
+                        <input class="form-control" id="dotMin" type="number" min="1" max="@DieuKhienDotDangKy.TinChiTran" />
+                    </div>
+                    <div class="col-md-4 col-6">
+                        <label class="form-label fw-semibold" for="dotMax">Tín chỉ tối đa</label>
+                        <input class="form-control" id="dotMax" type="number" min="1" max="@DieuKhienDotDangKy.TinChiTran" />
+                    </div>
+                </div>
+                <div class="small text-muted mt-3" id="dotGhiChu"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Hủy bỏ</button>
+                <button type="button" class="btn btn-primary" id="dotLuu">Lưu</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const DOT = @Json.Serialize(Model.Dot.ToDictionary(d => d.MaDot.ToString(), d => new
+        {
+            d.MaHK, d.KhoaApDung, d.TinChiToiThieu, d.TinChiToiDa, d.TrangThai,
+            thoiGianMo = d.ThoiGianMo.ToString("yyyy-MM-ddTHH:mm"), thoiGianDong = d.ThoiGianDong.ToString("yyyy-MM-ddTHH:mm"),
+            hanDieuChinh = d.HanDieuChinh.ToString("yyyy-MM-ddTHH:mm"),
+        }));
+        const hop = new bootstrap.Modal(document.getElementById('hopDot'));
+        const $ = id => document.getElementById(id);
+        let maDot = null;
+
+        function dinhDang(d) {
+            const p = n => String(n).padStart(2, '0');
+            return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+        }
+        function moHop(ma) {
+            maDot = ma;
+            const d = ma ? DOT[ma] : null;
+            $('dotTieuDe').textContent = d ? `Sửa đợt đăng ký khóa ${d.khoaApDung}` : 'Tạo đợt đăng ký';
+            if (d) {
+                $('dotHocKy').value = d.maHK; $('dotKhoa').value = d.khoaApDung;
+                $('dotMo').value = d.thoiGianMo; $('dotDong').value = d.thoiGianDong; $('dotHan').value = d.hanDieuChinh;
+                $('dotMin').value = d.tinChiToiThieu; $('dotMax').value = d.tinChiToiDa;
+            } else {
+                const mo = new Date(); mo.setDate(mo.getDate() + 1); mo.setHours(7, 0, 0, 0);
+                const dong = new Date(mo); dong.setDate(dong.getDate() + 14); dong.setHours(23, 59, 0, 0);
+                const han = new Date(dong); han.setDate(han.getDate() + 14);
+                $('dotHocKy').selectedIndex = 0; $('dotKhoa').value = '';
+                $('dotMo').value = dinhDang(mo); $('dotDong').value = dinhDang(dong); $('dotHan').value = dinhDang(han);
+                $('dotMin').value = 14; $('dotMax').value = 25;
+            }
+            const khoaCung = d && d.trangThai !== 'CHUA_MO';
+            $('dotHocKy').disabled = khoaCung; $('dotKhoa').disabled = khoaCung;
+            $('dotGhiChu').textContent = !d ? 'Đợt mới được tạo ở trạng thái Chưa mở; bấm “Mở đợt” khi sẵn sàng (sinh viên của khóa sẽ nhận thông báo).'
+                : khoaCung ? 'Đợt đã mở nên chỉ sửa được thời gian và giới hạn tín chỉ. Nếu đợt đang mở, sinh viên của khóa sẽ nhận thông báo thay đổi.'
+                : 'Đợt chưa mở: sửa được mọi thông tin.';
+            hop.show();
+        }
+        $('nutTaoDot').addEventListener('click', () => moHop(null));
+        document.querySelectorAll('.nut-sua-dot').forEach(n => n.addEventListener('click', () => moHop(n.dataset.dot)));
+
+        $('dotLuu').addEventListener('click', async () => {
+            const giay = v => v ? (v.length === 16 ? v + ':00' : v) : null;
+            const du = {
+                maDot: maDot ? +maDot : null, maHK: $('dotHocKy').value, khoaApDung: +$('dotKhoa').value,
+                thoiGianMo: giay($('dotMo').value), thoiGianDong: giay($('dotDong').value), hanDieuChinh: giay($('dotHan').value),
+                tinChiToiThieu: +$('dotMin').value, tinChiToiDa: +$('dotMax').value,
+            };
+            if (!du.khoaApDung || !du.thoiGianMo || !du.thoiGianDong || !du.hanDieuChinh) return toast('Hãy nhập đủ khóa áp dụng và các mốc thời gian.', 'info');
+            $('dotLuu').disabled = true;
+            try {
+                const kq = await api('/DotDangKy/Luu', du);
+                if (kq.thanhCong) taiLai(); else toast(kq.thongDiep, 'danger');
+            } catch (e) { toast(e.message, 'danger'); }
+            $('dotLuu').disabled = false;
+        });
+
+        document.querySelectorAll('.nut-trang-thai').forEach(n => n.addEventListener('click', async () => {
+            const mo = n.dataset.mo === 'true';
+            if (!await xacNhan({ tieuDe: mo ? 'Mở đợt đăng ký' : 'Đóng đợt đăng ký',
+                noiDung: mo ? 'Sinh viên của khóa sẽ đăng ký được trong khung giờ của đợt và nhận thông báo.' : 'Sinh viên sẽ không đăng ký, hủy được nữa cho tới khi mở lại.',
+                nutDongY: mo ? 'Mở đợt' : 'Đóng đợt', loaiNut: mo ? 'primary' : 'danger' })) return;
+            const kq = await api('/DotDangKy/TrangThai', { maDot: +n.dataset.dot, mo });
+            if (kq.thanhCong) taiLai(); else toast(kq.thongDiep, 'danger');
+        }));
+
+        document.querySelectorAll('.nut-xoa-dot').forEach(n => n.addEventListener('click', async () => {
+            if (!await xacNhan({ tieuDe: 'Xóa đợt đăng ký', noiDung: `Xóa đợt ${escapeHtml(n.dataset.ten)}? Đợt chưa mở nên chưa có sinh viên nào đăng ký theo đợt này.`, nutDongY: 'Xóa', loaiNut: 'danger' })) return;
+            const kq = await api('/DotDangKy/Xoa', { maDot: +n.dataset.dot });
+            if (kq.thanhCong) taiLai(); else toast(kq.thongDiep, 'danger');
+        }));
+
+        if (location.hash) document.querySelector(location.hash)?.classList.add('dong-noi-bat');
+    </script>
+}

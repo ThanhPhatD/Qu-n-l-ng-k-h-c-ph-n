@@ -1,1 +1,20 @@
-@* Mục menu của Đợt 1. Chỉ luồng Đợt 1 sửa file này. Mỗi mục: <a class="subnav-link" asp-controller=".." asp-action="..">..</a>, tự kiểm tra vai trò. *@
+@* Mục menu của Đợt 1. Chỉ luồng Đợt 1 sửa file này. *@
+@inject IDuyetHuyRepository DuyetHuyRepo
+@inject IDanhMucRepository DanhMucRepo
+@{
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+    string Active(string c) => controller == c ? "subnav-link active" : "subnav-link";
+    var laPDT = User.IsInRole(VaiTro.ChuyenVien) || User.IsInRole(VaiTro.QuanTri);
+    List<string>? phamVi = laPDT ? null
+        : User.IsInRole(VaiTro.GiangVien) ? await DuyetHuyRepo.LopCoVan(User.Identity!.Name!) : new List<string>();
+    var soChoDuyet = phamVi is { Count: 0 } ? 0 : await DuyetHuyRepo.DemDangCho(await DanhMucRepo.HocKyHienTai() ?? "", phamVi);
+}
+@if (laPDT)
+{
+    <a class="@Active("DaoTao")" asp-controller="DaoTao" asp-action="Index"><i class="bi bi-grid-3x3-gap"></i>Lớp học phần</a>
+    <a class="@Active("DotDangKy")" asp-controller="DotDangKy" asp-action="Index"><i class="bi bi-calendar-range"></i>Đợt đăng ký</a>
+}
+@if (phamVi is not { Count: 0 })
+{
+    <a class="@Active("DuyetHuy")" asp-controller="DuyetHuy" asp-action="Index"><i class="bi bi-clipboard-check"></i><span>Duyệt hủy</span>@if (soChoDuyet > 0) { <span class="subnav-badge">@soChoDuyet</span> }</a>
+}

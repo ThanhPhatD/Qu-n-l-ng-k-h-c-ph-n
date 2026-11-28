@@ -37,6 +37,7 @@
                 <div class="stat-sub">Điều chỉnh đến @d.HanDieuChinh.ToString("dd/MM/yyyy") · Tín chỉ @d.TinChiToiThieu–@d.TinChiToiDa</div>
                 <div class="mt-auto pt-2">
                     <button class="btn btn-sm @(mo ? "btn-outline-danger" : "btn-outline-primary") nut-dot" data-dot="@d.MaDot" data-mo="@(!mo)">@(mo ? "Đóng đợt" : "Mở đợt")</button>
+                    <a class="btn btn-sm btn-light" asp-controller="DotDangKy" asp-action="Index" asp-fragment="dot-@d.MaDot"><i class="bi bi-sliders me-1"></i>Thiết lập</a>
                 </div>
             </div>
         </div>
@@ -139,6 +140,17 @@
                                     <button class="btn btn-sm btn-light nut-tt" data-lop="@l.MaLHP" data-hd="huy">Hủy</button>
                                     break;
                             }
+                            @if (DieuKhienSuaLop.SuaDuoc(l.TrangThai))
+                            {
+                                if (l.MaGV is null)
+                                {
+                                    <button class="btn btn-sm btn-outline-primary nut-sua" data-lop="@l.MaLHP" title="Phân công giảng viên"><i class="bi bi-person-plus me-1"></i>Phân công</button>
+                                }
+                                else
+                                {
+                                    <button class="btn btn-sm btn-light nut-sua" data-lop="@l.MaLHP" title="@(DieuKhienSuaLop.DoiDuocLich(l.TrangThai) ? "Sửa giảng viên, lịch, phòng, sĩ số" : "Đổi giảng viên")" aria-label="Sửa lớp @l.MaLHP"><i class="bi bi-pencil"></i></button>
+                                }
+                            }
                         </td>
                     </tr>
                 }
@@ -152,7 +164,7 @@
 <div class="modal fade" id="hopMoLop" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable modal-fullscreen-lg-down">
         <div class="modal-content">
-            <div class="modal-header"><h5 class="modal-title">Mở lớp học phần mới</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button></div>
+            <div class="modal-header"><h5 class="modal-title" id="mlTieuDe">Mở lớp học phần mới</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button></div>
             <div class="modal-body">
                 <input type="hidden" id="mlMaYC" />
                 <div class="row g-4">
@@ -197,7 +209,7 @@
                 </div>
             </div>
             <div class="modal-footer">
-                <span class="small text-muted me-auto">Lớp được lưu ở trạng thái Chờ công bố.</span>
+                <span class="small text-muted me-auto" id="mlGhiChu">Lớp được lưu ở trạng thái Chờ công bố.</span>
                 <button type="button" class="btn btn-light" data-bs-dismiss="modal">Hủy bỏ</button>
                 <button type="button" class="btn btn-primary" id="mlLuu" disabled>Lưu lớp</button>
             </div>
@@ -224,6 +236,13 @@
         const HOC_PHAN = @Json.Serialize(Model.HocPhan.Select(h => new { h.MaHP, h.MaKhoa }));
         const GIANG_VIEN = @Json.Serialize(Model.GiangVien.Select(g => new { g.MaGV, g.HoTen, g.HocVi, g.MaKhoa }));
         const PHONG = @Json.Serialize(Model.Phong.Select(p => new { p.MaPhong, p.SucChua, p.LoaiPhong }));
+        // Lớp sửa được (UC10 – sửa lớp, phân công lại giảng viên)
+        const LOP_SUA = @Json.Serialize(Model.Lop.Where(l => DieuKhienSuaLop.SuaDuoc(l.TrangThai)).ToDictionary(l => l.MaLHP, l => new
+        {
+            l.MaHP, l.TenHP, l.MaGV, l.SiSoToiDa, l.SiSoToiThieu, l.SiSoHienTai, trangThai = l.TenTrangThai,
+            doiLich = DieuKhienSuaLop.DoiDuocLich(l.TrangThai),
+            lich = l.Lich.Select(x => new { x.Thu, x.TietBatDau, x.SoTiet, x.MaPhong, x.TuanBatDau, x.TuanKetThuc }),
+        }));
 
         // ---------- Lọc bảng lớp
         let locTrangThai = '';
@@ -312,6 +331,7 @@
                 maHP: selHP.value, maGV: selGV.value || null,
                 siSoToiDa: +document.getElementById('mlMax').value, siSoToiThieu: +document.getElementById('mlMin').value,
                 maYC: document.getElementById('mlMaYC').value ? +document.getElementById('mlMaYC').value : null,
+                maLHP: dangSua,
                 lich: [...document.querySelectorAll('#mlLich .lich-row')].map(r => {
                     const o = {};
                     r.querySelectorAll('[data-k]').forEach(x => o[x.dataset.k] = x.dataset.k === 'maPhong' ? x.value : +x.value);
@@ -323,13 +343,47 @@
             nutLuu.disabled = true;
             khungKQ.innerHTML = '<div class="text-muted small">Thông tin đã thay đổi – bấm “Kiểm tra lịch” lại trước khi lưu.</div>';
         }
+        // Hộp thoại dùng chung cho mở lớp mới và sửa lớp (dangSua = mã lớp đang sửa)
+        let dangSua = null;
+        function cheDoHop(sua, khoaLich) {
+            selHP.disabled = sua;
+            ['mlMax', 'mlMin', 'mlThemBuoi'].forEach(id => document.getElementById(id).disabled = khoaLich);
+            document.getElementById('mlLich').classList.toggle('lich-khoa', khoaLich);
+            nutLuu.textContent = sua ? 'Lưu thay đổi' : 'Lưu lớp';
+        }
         function moHopMoLop(maHP = '', maYC = '') {
+            dangSua = null; cheDoHop(false, false);
+            document.getElementById('mlTieuDe').textContent = 'Mở lớp học phần mới';
+            document.getElementById('mlGhiChu').textContent = 'Lớp được lưu ở trạng thái Chờ công bố.';
             selHP.value = maHP; document.getElementById('mlMaYC').value = maYC;
             napGiangVien();
             document.getElementById('mlLich').innerHTML = ''; dongLich();
             daThayDoi(); khungKQ.innerHTML = '<div class="text-muted small">Bấm “Kiểm tra lịch” để dò trùng phòng, trùng lịch giảng viên và sức chứa phòng.</div>';
             hopMoLop.show();
         }
+        function moHopSua(maLHP) {
+            const l = LOP_SUA[maLHP];
+            if (!l) return;
+            dangSua = maLHP;
+            document.getElementById('mlTieuDe').textContent = `Sửa lớp ${maLHP}`;
+            document.getElementById('mlGhiChu').textContent = l.doiLich
+                ? `${l.trangThai} · ${l.siSoHienTai} sinh viên đã đăng ký. Sinh viên và giảng viên được báo khi lịch hoặc giảng viên thay đổi.`
+                : `${l.trangThai}: chỉ đổi được giảng viên phụ trách.`;
+            selHP.value = l.maHP; document.getElementById('mlMaYC').value = '';
+            napGiangVien();
+            selGV.value = l.maGV ?? '';
+            document.getElementById('mlMax').value = l.siSoToiDa;
+            document.getElementById('mlMin').value = l.siSoToiThieu;
+            document.getElementById('mlLich').innerHTML = '';
+            (l.lich.length ? l.lich : [undefined]).forEach(x => dongLich(x));
+            cheDoHop(true, !l.doiLich);
+            document.querySelectorAll('#mlLich input, #mlLich select, #mlLich button').forEach(x => x.disabled = !l.doiLich);
+            daThayDoi();
+            khungKQ.innerHTML = `<div class="text-muted small">Đổi thông tin cần sửa rồi bấm “Kiểm tra lịch”. Hệ thống bỏ qua chính lớp ${escapeHtml(maLHP)} khi dò trùng${l.siSoHienTai ? ' và kiểm tra lịch của sinh viên đã đăng ký' : ''}.</div>`;
+            hopMoLop.show();
+            if (!l.maGV) selGV.focus();
+        }
+        document.querySelectorAll('.nut-sua').forEach(n => n.addEventListener('click', () => moHopSua(n.dataset.lop)));
         document.getElementById('nutMoLop').addEventListener('click', () => moHopMoLop());
         document.querySelectorAll('.nut-mo-theo-yc').forEach(n => n.addEventListener('click', () => moHopMoLop(n.dataset.hp, n.dataset.yc)));
         selHP.addEventListener('change', () => { napGiangVien(); daThayDoi(); });
@@ -338,14 +392,14 @@
 
         document.getElementById('mlKiemTra').addEventListener('click', async () => {
             if (!selHP.value) return toast('Hãy chọn học phần trước.', 'info');
-            const ds = await api('/DaoTao/KiemTraLich', duLieuLop());
+            const ds = await api(dangSua ? '/DaoTao/KiemTraSua' : '/DaoTao/KiemTraLich', duLieuLop());
             const icon = { ok: 'bi-check-circle-fill text-success', loi: 'bi-x-circle-fill text-danger', canhbao: 'bi-exclamation-circle-fill text-warning' };
             khungKQ.innerHTML = ds.map(d => `<div class="check-row ${d.muc}"><i class="bi ${icon[d.muc]}"></i><div>${escapeHtml(d.noiDung)}</div></div>`).join('');
             nutLuu.disabled = ds.some(d => d.muc === 'loi');
         });
         nutLuu.addEventListener('click', async () => {
             nutLuu.disabled = true;
-            const kq = await api('/DaoTao/MoLop', duLieuLop());
+            const kq = await api(dangSua ? '/DaoTao/SuaLop' : '/DaoTao/MoLop', duLieuLop());
             if (kq.thanhCong) taiLai(); else { toast(kq.thongDiep, 'danger'); nutLuu.disabled = false; }
         });
 
