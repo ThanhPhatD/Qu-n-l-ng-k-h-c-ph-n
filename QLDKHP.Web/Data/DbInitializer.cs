@@ -47,6 +47,23 @@ public static class DbInitializer
             logger.LogInformation("Nạp dữ liệu mẫu");
             await NapDuLieuMau(c);
         }
+
+        await ChayNangCap(c, logger);
+    }
+
+    /// <summary>Chạy các script trong Database/NangCap theo thứ tự tên (mỗi script tự kiểm tra để chạy lại không lỗi).</summary>
+    private static async Task ChayNangCap(SqlConnection c, ILogger logger)
+    {
+        var thuMuc = Path.Combine(AppContext.BaseDirectory, "Database", "NangCap");
+        if (!Directory.Exists(thuMuc)) return;
+        foreach (var file in Directory.GetFiles(thuMuc, "*.sql").OrderBy(f => Path.GetFileName(f), StringComparer.OrdinalIgnoreCase))
+        {
+            logger.LogInformation("Nâng cấp CSDL: {File}", Path.GetFileName(file));
+            var script = await File.ReadAllTextAsync(file);
+            foreach (var batch in Regex.Split(script, @"^\s*GO\s*;?\s*$", RegexOptions.Multiline | RegexOptions.IgnoreCase))
+                if (!string.IsNullOrWhiteSpace(batch))
+                    await c.ExecuteAsync(batch);
+        }
     }
 
     private static async Task NapDuLieuMau(SqlConnection c)

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
 using QLDKHP.Web.Data;
 using QLDKHP.Web.Services;
+using QLDKHP.Web.Services.MoRong;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -30,6 +31,11 @@ builder.Services.AddScoped<IDanhMucRepository, DanhMucRepository>();
 builder.Services.AddSingleton<IKetNoiKHTC, KetNoiKHTCGiaLap>();
 builder.Services.AddScoped<DieuKhienDangKy>();
 builder.Services.AddScoped<DieuKhienLopHocPhan>();
+
+// Chức năng bổ sung theo kế hoạch phát triển tiếp: mỗi đợt đăng ký dịch vụ trong file riêng (Services/MoRong)
+builder.Services.ThemDot1();
+builder.Services.ThemDot2();
+builder.Services.ThemDot3();
 
 // Mã hóa tham số trên đường dẫn
 builder.Services.AddDataProtection().SetApplicationName("QLDKHP");

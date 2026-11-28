@@ -219,3 +219,11 @@ html, body { overflow-x: hidden; }
     .btn-icon { width: 36px; height: 36px; }
     .nav-app .nav-link { padding: 6px 10px; font-size: .85rem; }
 }
+
+/* Thanh chức năng dưới thanh menu: các mục do _MenuDot1..3 cung cấp; ẩn khi chưa có mục nào */
+.subnav { background: #fff; border-bottom: 1px solid var(--line); }
+.subnav:not(:has(a)) { display: none; }
+.subnav .container-xxl { padding-top: 6px; padding-bottom: 6px; }
+.subnav-link { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 10px; color: var(--muted); text-decoration: none; font-weight: 500; font-size: .9rem; }
+.subnav-link:hover { background: var(--ice); color: var(--navy); }
+.subnav-link.active { background: var(--blue-soft); color: var(--blue); }

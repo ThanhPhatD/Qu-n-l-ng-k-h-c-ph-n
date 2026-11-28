@@ -15,6 +15,8 @@
   <ItemGroup>
     <!-- Script tạo CSDL của giai đoạn 4, chép nguyên từ Nhom2_GD4_CSDL.sql -->
     <None Update="Database\Nhom2_GD4_CSDL.sql" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Script nâng cấp của các đợt phát triển tiếp (xem Database/NangCap/README.md) -->
+    <None Update="Database\NangCap\*.sql" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>
