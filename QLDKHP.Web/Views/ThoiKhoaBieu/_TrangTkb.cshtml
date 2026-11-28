@@ -45,7 +45,8 @@
 
     @if (t.Buoi.Count == 0)
     {
-        <div class="panel khong-in"><div class="empty"><i class="bi bi-calendar-x"></i>Chưa có lịch học trong học kỳ này.</div></div>
+        @* Không ẩn khi in: bản in trống phải ghi rõ là chưa có lịch, không để trang trắng *@
+        <div class="panel"><div class="empty"><i class="bi bi-calendar-x"></i>Chưa có lịch học trong học kỳ này.</div></div>
     }
     else
     {

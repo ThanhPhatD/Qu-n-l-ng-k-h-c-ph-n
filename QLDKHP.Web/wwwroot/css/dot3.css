@@ -96,7 +96,8 @@
     .tkb3-item b { font-size: 7.5pt; }
     /* bảng danh sách lớp trong bản in thời khóa biểu */
     .trang-tkb .table-stack thead { display: table-header-group !important; }
-    .trang-tkb .table-stack, .trang-tkb .table-stack tbody { display: table !important; }
+    .trang-tkb .table-stack { display: table !important; width: 100% !important; }
+    .trang-tkb .table-stack tbody { display: table-row-group !important; }
     .trang-tkb .table-stack tr { display: table-row !important; }
     .trang-tkb .table-stack td { display: table-cell !important; text-align: left !important; padding: 3px 6px !important; border: 1px solid #9AA4BA !important; }
     .trang-tkb .table-stack td::before { display: none !important; }
