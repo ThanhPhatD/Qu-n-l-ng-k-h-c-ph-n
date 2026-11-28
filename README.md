@@ -67,3 +67,25 @@ hiện toàn màn hình, thanh menu thu gọn. Toàn bộ nằm ở cuối `wwwr
 - CSDL dùng đúng file SQL giai đoạn 4, nên phần bổ sung ở Chương 5 (bảng `LICH_CO_THE_DAY`, cột `GVDaXacNhan`, `HanDoiDacBiet`)
   chưa có. Khi ghép lớp làm sinh viên trùng lịch, hệ thống vẫn cảnh báo trước và gửi thông báo theo BR8, nhưng chưa lưu hạn đổi đặc biệt.
 - Mức tín chỉ tối thiểu chỉ xét khi hủy trong thời gian điều chỉnh (sau giờ đóng đợt), để sinh viên còn đang xếp lịch thì hủy tự do.
+
+## Chức năng bổ sung (phát triển tiếp, 28/11/2026)
+
+Tài khoản quản trị: `admin` (mật khẩu `123456`). Cố vấn học tập: `gv01` (lớp D24CNTT04), `gv03` (lớp D24CNTT05).
+Các mục mới nằm trên thanh chức năng dưới thanh menu, hiện theo vai trò.
+
+| Đợt | Chức năng | Đường dẫn | Vai trò |
+|---|---|---|---|
+| 1 | Duyệt yêu cầu hủy đăng ký (UC08) | `/DuyetHuy` | CVHT (lớp mình), PĐT, quản trị |
+| 1 | Sửa lớp, phân công lại giảng viên (UC10): nút bút chì / "Phân công" trên bảng lớp | `/DaoTao` | PĐT |
+| 1 | Thiết lập đợt đăng ký: tạo, sửa, xóa, mở/đóng (UC11) | `/DotDangKy` | PĐT |
+| 2 | Tài khoản cá nhân, đổi email, đổi mật khẩu (UC02) | `/TaiKhoan` | mọi vai trò |
+| 2 | Theo dõi đăng ký lớp cố vấn, nhắc SV chưa đủ tín chỉ (UC08) | `/CoVan` | CVHT |
+| 2 | Học phần, điều kiện tiên quyết, CTĐT, nhập CSV (UC09) | `/HocPhan` | PĐT, quản trị |
+| 2 | Quản trị tài khoản, nhật ký, sao lưu (UC13) | `/QuanTri` | quản trị |
+| 3 | Thống kê sĩ số, SV chưa đủ tín chỉ, xuất CSV (UC12) | `/ThongKe` | PĐT, quản trị |
+| 3 | In phiếu đăng ký; TKB tuần, xuất CSV/ICS (UC04, UC05) | `/InAn/PhieuDangKy`, `/ThoiKhoaBieu` | SV |
+| 3 | Lịch giảng dạy (UC07) | `/ThoiKhoaBieu/GiangVien` | GV |
+| 3 | Tra cứu học phần, lớp (UC03) | `/TraCuu` | mọi vai trò |
+
+Mã mới nằm trong file riêng của từng đợt (`*Dot1/2/3*`, `Services/MoRong/DichVuDot*.cs`, `Views/Shared/_MenuDot*.cshtml`, `wwwroot/css/dot*.css`).
+Script trong `Database/NangCap/` chạy mỗi lần khởi động (chạy lại không lỗi); `Dot1_DuLieuDemo.sql` tạo sẵn 3 yêu cầu hủy chờ duyệt để demo.
