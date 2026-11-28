@@ -1,0 +1,115 @@
+@using QLDKHP.Web.Controllers
+@model TrangHocPhan
+@{
+    ViewData["Title"] = "Quản lý học phần";
+}
+
+<div class="d-flex flex-wrap align-items-end gap-2 mb-3">
+    <div>
+        <h1 class="page-title">Quản lý học phần</h1>
+        <div class="text-muted">@Model.HocPhan.Count học phần@(string.IsNullOrWhiteSpace(Model.TuKhoa) && string.IsNullOrEmpty(Model.MaKhoa) ? "" : " khớp bộ lọc")</div>
+    </div>
+    <div class="ms-auto d-flex gap-2">
+        <a class="btn btn-outline-primary" asp-action="NhapCsv"><i class="bi bi-filetype-csv me-1"></i>Nhập từ CSV</a>
+        <button class="btn btn-primary" id="nutThem"><i class="bi bi-plus-lg me-1"></i>Thêm học phần</button>
+    </div>
+</div>
+
+<div class="panel">
+    <form method="get" class="panel-body border-bottom d-flex flex-wrap gap-2 align-items-center">
+        <div class="input-group" style="max-width:320px">
+            <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+            <input class="form-control" name="tuKhoa" value="@Model.TuKhoa" placeholder="Mã hoặc tên học phần" />
+        </div>
+        <select class="form-select" name="maKhoa" style="max-width:260px" aria-label="Khoa">
+            <option value="">Tất cả khoa</option>
+            @foreach (var k in Model.Khoa) { <option value="@k.MaKhoa" selected="@(k.MaKhoa == Model.MaKhoa)">@k.TenKhoa</option> }
+        </select>
+        <button class="btn btn-light" type="submit">Tìm</button>
+        @if (!string.IsNullOrWhiteSpace(Model.TuKhoa) || !string.IsNullOrEmpty(Model.MaKhoa)) { <a class="btn btn-link" asp-action="Index">Bỏ lọc</a> }
+    </form>
+    @if (Model.HocPhan.Count == 0)
+    {
+        <div class="empty"><i class="bi bi-search"></i>Không có học phần nào.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-app table-stack">
+                <thead><tr><th>Mã HP</th><th>Tên học phần</th><th>Tín chỉ</th><th>Loại</th><th>Khoa</th><th class="text-end">Thao tác</th></tr></thead>
+                <tbody>
+                    @foreach (var h in Model.HocPhan)
+                    {
+                        <tr>
+                            <td class="fw-semibold text-nowrap td-main">@h.MaHP</td>
+                            <td data-label="Tên học phần">@h.TenHP</td>
+                            <td data-label="Tín chỉ">@h.SoTinChi</td>
+                            <td data-label="Loại">@h.LoaiHP</td>
+                            <td data-label="Khoa">@h.TenKhoa</td>
+                            <td class="text-end text-nowrap td-actions">
+                                <a class="btn btn-sm btn-outline-primary" asp-action="DieuKien" asp-route-ma="@h.MaHP">Điều kiện</a>
+                                <button class="btn btn-sm btn-light nut-sua" data-ma="@h.MaHP" data-ten="@h.TenHP" data-tc="@h.SoTinChi" data-loai="@h.LoaiHP" data-khoa="@h.MaKhoa">Sửa</button>
+                                <button class="btn btn-sm btn-light text-danger nut-xoa" data-ma="@h.MaHP" data-ten="@h.TenHP">Xóa</button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<div class="modal fade" id="hopHP" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title" id="hpTieuDe">Thêm học phần</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button></div>
+            <div class="modal-body">
+                <div class="row g-3">
+                    <div class="col-md-5"><label class="form-label fw-semibold" for="hpMa">Mã học phần</label><input class="form-control" id="hpMa" maxlength="10" placeholder="VD: INF0801" /></div>
+                    <div class="col-md-7"><label class="form-label fw-semibold" for="hpTen">Tên học phần</label><input class="form-control" id="hpTen" maxlength="150" /></div>
+                    <div class="col-md-4"><label class="form-label fw-semibold" for="hpTC">Số tín chỉ</label><input class="form-control" id="hpTC" type="number" min="1" max="10" value="3" /></div>
+                    <div class="col-md-8"><label class="form-label fw-semibold" for="hpLoai">Loại học phần</label><input class="form-control" id="hpLoai" maxlength="30" list="dsLoai" value="Lý thuyết" /><datalist id="dsLoai"><option value="Lý thuyết"></option><option value="Thực hành"></option></datalist></div>
+                    <div class="col-12"><label class="form-label fw-semibold" for="hpKhoa">Khoa phụ trách</label>
+                        <select class="form-select" id="hpKhoa">@foreach (var k in Model.Khoa) { <option value="@k.MaKhoa">@k.TenKhoa</option> }</select></div>
+                    <div class="col-12 d-none text-danger small" id="hpLoi"></div>
+                </div>
+            </div>
+            <div class="modal-footer"><button class="btn btn-light" data-bs-dismiss="modal">Hủy</button><button class="btn btn-primary" id="hpLuu">Lưu</button></div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+(() => {
+    const hop = document.getElementById('hopHP');
+    const $ = id => document.getElementById(id);
+    let sua = false;
+    function mo(d) {
+        sua = !!d;
+        $('hpTieuDe').textContent = sua ? 'Sửa học phần ' + d.ma : 'Thêm học phần';
+        $('hpMa').value = d?.ma ?? ''; $('hpMa').disabled = sua;
+        $('hpTen').value = d?.ten ?? ''; $('hpTC').value = d?.tc ?? 3; $('hpLoai').value = d?.loai ?? 'Lý thuyết';
+        if (d?.khoa) $('hpKhoa').value = d.khoa;
+        $('hpLoi').classList.add('d-none');
+        bootstrap.Modal.getOrCreateInstance(hop).show();
+    }
+    $('nutThem').addEventListener('click', () => mo(null));
+    document.querySelectorAll('.nut-sua').forEach(b => b.addEventListener('click', () => mo(b.dataset)));
+    $('hpLuu').addEventListener('click', async () => {
+        try {
+            const kq = await api('/HocPhan/Luu', { maHP: $('hpMa').value, tenHP: $('hpTen').value, soTinChi: parseInt($('hpTC').value) || 0, loaiHP: $('hpLoai').value, maKhoa: $('hpKhoa').value, sua });
+            if (kq.thanhCong) { taiLai(); return; }
+            $('hpLoi').textContent = kq.thongDiep; $('hpLoi').classList.remove('d-none');
+        } catch (e) { toast(e.message, 'danger'); }
+    });
+    document.querySelectorAll('.nut-xoa').forEach(b => b.addEventListener('click', async () => {
+        if (!await xacNhan({ tieuDe: 'Xóa học phần?', noiDung: `Xóa học phần <b>${escapeHtml(b.dataset.ten)}</b> (${escapeHtml(b.dataset.ma)})? Thao tác không thể hoàn tác.`, nutDongY: 'Xóa', loaiNut: 'danger' })) return;
+        try {
+            const kq = await api('/HocPhan/Xoa', { maHP: b.dataset.ma });
+            if (kq.thanhCong) taiLai(); else toast(kq.thongDiep, 'danger');
+        } catch (e) { toast(e.message, 'danger'); }
+    }));
+})();
+</script>
+}

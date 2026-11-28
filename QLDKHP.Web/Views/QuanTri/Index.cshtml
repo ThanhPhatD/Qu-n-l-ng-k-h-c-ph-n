@@ -1,0 +1,59 @@
+@using QLDKHP.Web.Controllers
+@model TrangQuanTri
+@{
+    ViewData["Title"] = "Quản trị hệ thống";
+    int So(string vt) => Model.SoTheoVaiTro.TryGetValue(vt, out var n) ? n : 0;
+}
+
+<h1 class="page-title">Quản trị hệ thống</h1>
+<div class="text-muted mb-3">Tổng quan tài khoản, nhật ký thao tác và sao lưu dữ liệu.</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-6 col-xl-3"><div class="stat h-100"><div class="stat-label">Sinh viên</div><div class="stat-value">@So(VaiTro.SinhVien)</div></div></div>
+    <div class="col-6 col-xl-3"><div class="stat h-100"><div class="stat-label">Giảng viên</div><div class="stat-value">@So(VaiTro.GiangVien)</div></div></div>
+    <div class="col-6 col-xl-3"><div class="stat h-100"><div class="stat-label">Chuyên viên · Quản trị</div><div class="stat-value">@So(VaiTro.ChuyenVien) · @So(VaiTro.QuanTri)</div></div></div>
+    <div class="col-6 col-xl-3"><div class="stat h-100"><div class="stat-label">Tài khoản đang khóa</div><div class="stat-value">@Model.SoKhoa</div></div></div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="panel h-100">
+            <div class="panel-head"><h2>Chức năng</h2></div>
+            <div class="list-group list-group-flush">
+                <a class="list-group-item list-group-item-action" asp-action="TaiKhoan"><i class="bi bi-people me-2 text-primary"></i>Quản lý tài khoản</a>
+                <a class="list-group-item list-group-item-action" asp-action="NhatKy"><i class="bi bi-journal-text me-2 text-primary"></i>Nhật ký thao tác</a>
+                <a class="list-group-item list-group-item-action" asp-action="SaoLuu"><i class="bi bi-hdd me-2 text-primary"></i>Sao lưu và phục hồi</a>
+                <a class="list-group-item list-group-item-action" asp-controller="HocPhan" asp-action="Index"><i class="bi bi-book me-2 text-primary"></i>Học phần</a>
+                <a class="list-group-item list-group-item-action" asp-controller="HocPhan" asp-action="CTDT"><i class="bi bi-diagram-3 me-2 text-primary"></i>Chương trình đào tạo</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="panel h-100">
+            <div class="panel-head"><h2>Thao tác gần đây</h2><a class="ms-auto small" asp-action="NhatKy">Xem tất cả</a></div>
+            @if (Model.NhatKyGanDay.Count == 0)
+            {
+                <div class="empty"><i class="bi bi-journal"></i>Chưa có thao tác nào được ghi.</div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-app table-stack">
+                        <thead><tr><th>Thời điểm</th><th>Người thực hiện</th><th>Hành động</th><th>Đối tượng</th></tr></thead>
+                        <tbody>
+                            @foreach (var n in Model.NhatKyGanDay)
+                            {
+                                <tr>
+                                    <td class="td-main text-nowrap">@n.ThoiDiem.ToString("HH:mm:ss dd/MM/yyyy")</td>
+                                    <td data-label="Người thực hiện">@n.HoTen<div class="small text-muted">@n.TenDangNhap</div></td>
+                                    <td data-label="Hành động"><span class="tag tag-grey">@n.HanhDong</span></td>
+                                    <td data-label="Đối tượng">@n.DoiTuong</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>

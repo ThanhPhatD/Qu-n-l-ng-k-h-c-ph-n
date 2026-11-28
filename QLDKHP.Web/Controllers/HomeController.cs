@@ -14,6 +14,7 @@ public class HomeController : Controller
     {
         VaiTro.SinhVien => RedirectToAction("Index", "SinhVien"),
         VaiTro.GiangVien => RedirectToAction("Index", "GiangVien"),
+        VaiTro.QuanTri => RedirectToAction("Index", "QuanTri"),
         _ => RedirectToAction("Index", "DaoTao"),
     };
 

@@ -1,0 +1,107 @@
+@using QLDKHP.Web.Controllers
+@model TrangDieuKien
+@{
+    ViewData["Title"] = "Điều kiện học phần";
+}
+
+<div class="mb-3">
+    <a asp-action="Index" class="text-decoration-none small"><i class="bi bi-arrow-left"></i> Danh sách học phần</a>
+    <h1 class="page-title mt-1">Điều kiện của học phần @Model.HocPhan.MaHP</h1>
+    <div class="text-muted">@Model.HocPhan.TenHP · @Model.HocPhan.SoTinChi tín chỉ</div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="panel">
+            <div class="panel-head"><h2>Sinh viên phải thỏa các học phần sau</h2></div>
+            @if (Model.DieuKien.Count == 0)
+            {
+                <div class="empty"><i class="bi bi-unlock"></i>Học phần chưa có điều kiện nào.</div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-app table-stack">
+                        <thead><tr><th>Học phần điều kiện</th><th>Loại</th><th>Điểm tối thiểu</th><th class="text-end"></th></tr></thead>
+                        <tbody>
+                            @foreach (var d in Model.DieuKien)
+                            {
+                                <tr>
+                                    <td class="td-main">@d.TenHPDieuKien<div class="small text-muted">@d.MaHPDieuKien</div></td>
+                                    <td data-label="Loại"><span class="tag @(d.LoaiDieuKien == "TIEN_QUYET" ? "tag-blue" : "tag-grey")">@(d.LoaiDieuKien == "TIEN_QUYET" ? "Tiên quyết" : "Học trước")</span></td>
+                                    <td data-label="Điểm tối thiểu">@(d.DiemToiThieu?.ToString("0.0") ?? "—")</td>
+                                    <td class="text-end td-actions"><button class="btn btn-sm btn-light text-danger nut-bo" data-ma="@d.MaHPDieuKien">Bỏ</button></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+        @if (Model.LaDieuKienCua.Count > 0)
+        {
+            <div class="panel mt-3">
+                <div class="panel-head"><h2>Học phần này là điều kiện của</h2></div>
+                <div class="panel-body">
+                    @foreach (var d in Model.LaDieuKienCua)
+                    {
+                        <a class="tag tag-grey text-decoration-none me-1 mb-1" asp-action="DieuKien" asp-route-ma="@d.MaHP">@d.MaHP · @d.TenHPDieuKien</a>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+    <div class="col-lg-5">
+        <div class="panel">
+            <div class="panel-head"><h2>Thêm điều kiện</h2></div>
+            <div class="panel-body">
+                <div class="mb-3">
+                    <label class="form-label fw-semibold" for="dkHP">Học phần điều kiện</label>
+                    <select class="form-select" id="dkHP">
+                        <option value="">— Chọn học phần —</option>
+                        @foreach (var h in Model.UngVien) { <option value="@h.MaHP">@h.MaHP · @h.TenHP</option> }
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold" for="dkLoai">Loại điều kiện</label>
+                    <select class="form-select" id="dkLoai">
+                        <option value="TIEN_QUYET">Tiên quyết (phải đạt, có thể đặt điểm tối thiểu)</option>
+                        <option value="HOC_TRUOC">Học trước (chỉ cần đã học)</option>
+                    </select>
+                </div>
+                <div class="mb-3" id="dkDiemKhung">
+                    <label class="form-label fw-semibold" for="dkDiem">Điểm tối thiểu (0–10)</label>
+                    <input class="form-control" id="dkDiem" type="number" min="0" max="10" step="0.1" value="4.0" />
+                </div>
+                <div class="text-danger small mb-2 d-none" id="dkLoi"></div>
+                <button class="btn btn-primary" id="dkThem">Thêm điều kiện</button>
+                <div class="form-text mt-2">Hệ thống không cho tạo vòng lặp (A cần B, B cần A, kể cả gián tiếp).</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+(() => {
+    const $ = id => document.getElementById(id);
+    const maHP = @Json.Serialize(Model.HocPhan.MaHP);
+    $('dkLoai').addEventListener('change', () => $('dkDiemKhung').classList.toggle('d-none', $('dkLoai').value !== 'TIEN_QUYET'));
+    $('dkThem').addEventListener('click', async () => {
+        $('dkLoi').classList.add('d-none');
+        const diem = $('dkLoai').value === 'TIEN_QUYET' && $('dkDiem').value !== '' ? parseFloat($('dkDiem').value) : null;
+        try {
+            const kq = await api('/HocPhan/ThemDieuKien', { maHP, maHPDieuKien: $('dkHP').value, loaiDieuKien: $('dkLoai').value, diemToiThieu: diem });
+            if (kq.thanhCong) taiLai(); else { $('dkLoi').textContent = kq.thongDiep; $('dkLoi').classList.remove('d-none'); }
+        } catch (e) { toast(e.message, 'danger'); }
+    });
+    document.querySelectorAll('.nut-bo').forEach(b => b.addEventListener('click', async () => {
+        if (!await xacNhan({ tieuDe: 'Bỏ điều kiện?', noiDung: `Bỏ điều kiện <b>${escapeHtml(b.dataset.ma)}</b> khỏi học phần ${escapeHtml(maHP)}?`, nutDongY: 'Bỏ điều kiện', loaiNut: 'danger' })) return;
+        try {
+            const kq = await api('/HocPhan/XoaDieuKien', { maHP, maHPDieuKien: b.dataset.ma });
+            if (kq.thanhCong) taiLai(); else toast(kq.thongDiep, 'danger');
+        } catch (e) { toast(e.message, 'danger'); }
+    }));
+})();
+</script>
+}

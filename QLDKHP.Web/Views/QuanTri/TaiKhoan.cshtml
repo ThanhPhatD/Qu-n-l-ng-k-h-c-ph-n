@@ -1,0 +1,163 @@
+@using QLDKHP.Web.Controllers
+@model TrangTaiKhoan
+@{
+    ViewData["Title"] = "Quản lý tài khoản";
+    var vaiTro = new[] { VaiTro.SinhVien, VaiTro.GiangVien, VaiTro.ChuyenVien, VaiTro.QuanTri };
+    var toiDa = Model.TaiKhoan.Count >= 300;
+}
+
+<div class="d-flex flex-wrap align-items-end gap-2 mb-3">
+    <div>
+        <h1 class="page-title">Quản lý tài khoản</h1>
+        <div class="text-muted">@Model.TaiKhoan.Count tài khoản@(toiDa ? " (hiển thị 300 đầu tiên, hãy lọc thêm)" : "")</div>
+    </div>
+    <button class="btn btn-primary ms-auto" id="nutThemTK"><i class="bi bi-person-plus me-1"></i>Thêm tài khoản</button>
+</div>
+
+<div class="panel">
+    <form method="get" class="panel-body border-bottom d-flex flex-wrap gap-2 align-items-center">
+        <div class="input-group" style="max-width:320px">
+            <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+            <input class="form-control" name="tuKhoa" value="@Model.TuKhoa" placeholder="Tên đăng nhập, họ tên, email" />
+        </div>
+        <select class="form-select" name="vaiTro" style="max-width:220px" aria-label="Vai trò">
+            <option value="">Mọi vai trò</option>
+            @foreach (var v in vaiTro) { <option value="@v" selected="@(v == Model.VaiTro)">@TenVaiTro.Cua(v)</option> }
+        </select>
+        <button class="btn btn-light" type="submit">Lọc</button>
+        @if (!string.IsNullOrWhiteSpace(Model.TuKhoa) || !string.IsNullOrEmpty(Model.VaiTro)) { <a class="btn btn-link" asp-action="TaiKhoan">Bỏ lọc</a> }
+    </form>
+    @if (Model.TaiKhoan.Count == 0)
+    {
+        <div class="empty"><i class="bi bi-search"></i>Không có tài khoản nào khớp.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-app table-stack">
+                <thead><tr><th>Tên đăng nhập</th><th>Họ tên</th><th>Vai trò</th><th>Thông tin</th><th>Trạng thái</th><th class="text-end">Thao tác</th></tr></thead>
+                <tbody>
+                    @foreach (var t in Model.TaiKhoan)
+                    {
+                        var toi = string.Equals(t.TenDangNhap, User.Identity!.Name, StringComparison.OrdinalIgnoreCase);
+                        <tr class="@(t.DangHoatDong ? "" : "row-muted")">
+                            <td class="fw-semibold text-nowrap td-main">@t.TenDangNhap</td>
+                            <td data-label="Họ tên">@t.HoTen<div class="small text-muted">@t.Email</div></td>
+                            <td data-label="Vai trò">@TenVaiTro.Cua(t.VaiTro)</td>
+                            <td data-label="Thông tin" class="small">@t.ChiTiet</td>
+                            <td data-label="Trạng thái"><span class="tag @(t.DangHoatDong ? "tag-green" : "tag-red")">@(t.DangHoatDong ? "Hoạt động" : "Đã khóa")</span></td>
+                            <td class="text-end text-nowrap td-actions">
+                                <button class="btn btn-sm btn-outline-primary nut-mk" data-ma="@t.TenDangNhap">Đặt lại MK</button>
+                                @if (t.DangHoatDong)
+                                {
+                                    <button class="btn btn-sm btn-light text-danger nut-khoa" data-ma="@t.TenDangNhap" data-khoa="true" disabled="@toi" title="@(toi ? "Không thể tự khóa chính mình" : "")">Khóa</button>
+                                }
+                                else
+                                {
+                                    <button class="btn btn-sm btn-light nut-khoa" data-ma="@t.TenDangNhap" data-khoa="false">Mở khóa</button>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+<div class="small text-muted mt-2">Đổi vai trò của tài khoản có sẵn chưa được hỗ trợ vì mỗi vai trò gắn với dữ liệu riêng (lớp, chương trình, đăng ký…). Hãy khóa tài khoản cũ và tạo tài khoản mới.</div>
+
+<!-- Thêm tài khoản -->
+<div class="modal fade" id="hopTK" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title">Thêm tài khoản</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button></div>
+            <div class="modal-body">
+                <div class="row g-3">
+                    <div class="col-md-4"><label class="form-label fw-semibold" for="tkVaiTro">Vai trò</label>
+                        <select class="form-select" id="tkVaiTro">@foreach (var v in vaiTro) { <option value="@v">@TenVaiTro.Cua(v)</option> }</select></div>
+                    <div class="col-md-4"><label class="form-label fw-semibold" for="tkTen">Tên đăng nhập</label><input class="form-control" id="tkTen" maxlength="20" autocomplete="off" /></div>
+                    <div class="col-md-4"><label class="form-label fw-semibold" for="tkMK">Mật khẩu</label><input class="form-control" id="tkMK" type="text" placeholder="Để trống = 123456" autocomplete="off" /></div>
+                    <div class="col-md-6"><label class="form-label fw-semibold" for="tkHoTen">Họ và tên</label><input class="form-control" id="tkHoTen" maxlength="100" /></div>
+                    <div class="col-md-6"><label class="form-label fw-semibold" for="tkEmail">Email</label><input class="form-control" id="tkEmail" type="email" maxlength="100" /></div>
+
+                    <div class="col-12 nhom-vt" data-vt="SINH_VIEN"><div class="row g-3">
+                        <div class="col-md-3"><label class="form-label fw-semibold" for="tkKhoaHoc">Khóa học</label><input class="form-control" id="tkKhoaHoc" type="number" value="2024" /></div>
+                        <div class="col-md-4"><label class="form-label fw-semibold" for="tkLop">Lớp sinh hoạt</label>
+                            <select class="form-select" id="tkLop">@foreach (var l in Model.LopSH) { <option value="@l.MaLopSH">@l.MaLopSH</option> }</select></div>
+                        <div class="col-md-5"><label class="form-label fw-semibold" for="tkCTDT">Chương trình đào tạo</label>
+                            <select class="form-select" id="tkCTDT">@foreach (var c in Model.CTDT) { <option value="@c.MaCTDT">@c.MaCTDT · @c.TenNganh</option> }</select></div>
+                    </div></div>
+                    <div class="col-12 nhom-vt d-none" data-vt="GIANG_VIEN"><div class="row g-3">
+                        <div class="col-md-6"><label class="form-label fw-semibold" for="tkKhoa">Khoa</label>
+                            <select class="form-select" id="tkKhoa">@foreach (var k in Model.Khoa) { <option value="@k.MaKhoa">@k.TenKhoa</option> }</select></div>
+                        <div class="col-md-6"><label class="form-label fw-semibold" for="tkHocVi">Học vị</label><input class="form-control" id="tkHocVi" maxlength="30" placeholder="ThS., TS., PGS.TS…" /></div>
+                    </div></div>
+                    <div class="col-12 nhom-vt d-none" data-vt="CHUYEN_VIEN">
+                        <label class="form-label fw-semibold" for="tkPhongBan">Phòng ban</label><input class="form-control" id="tkPhongBan" maxlength="50" value="Phòng Đào tạo" />
+                    </div>
+                    <div class="col-12 text-danger small d-none" id="tkLoi"></div>
+                </div>
+            </div>
+            <div class="modal-footer"><button class="btn btn-light" data-bs-dismiss="modal">Hủy</button><button class="btn btn-primary" id="tkLuu">Tạo tài khoản</button></div>
+        </div>
+    </div>
+</div>
+
+<!-- Đặt lại mật khẩu -->
+<div class="modal fade" id="hopMK" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title" id="mkTieuDe"></h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button></div>
+            <div class="modal-body">
+                <label class="form-label fw-semibold" for="mkMoi">Mật khẩu mới</label>
+                <input class="form-control" id="mkMoi" type="text" placeholder="Để trống = đặt về 123456" autocomplete="off" />
+                <div class="form-text">Mật khẩu tự nhập phải có ít nhất 6 ký tự.</div>
+                <div class="text-danger small mt-2 d-none" id="mkLoi"></div>
+            </div>
+            <div class="modal-footer"><button class="btn btn-light" data-bs-dismiss="modal">Hủy</button><button class="btn btn-primary" id="mkLuu">Đặt lại mật khẩu</button></div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+(() => {
+    const $ = id => document.getElementById(id);
+    const mo = id => bootstrap.Modal.getOrCreateInstance($(id));
+    function doiNhom() { document.querySelectorAll('.nhom-vt').forEach(n => n.classList.toggle('d-none', n.dataset.vt !== $('tkVaiTro').value)); }
+    $('tkVaiTro').addEventListener('change', doiNhom);
+    $('nutThemTK').addEventListener('click', () => { $('tkLoi').classList.add('d-none'); doiNhom(); mo('hopTK').show(); });
+    $('tkLuu').addEventListener('click', async () => {
+        const vt = $('tkVaiTro').value;
+        const body = { vaiTro: vt, tenDangNhap: $('tkTen').value, hoTen: $('tkHoTen').value, email: $('tkEmail').value, matKhau: $('tkMK').value };
+        if (vt === 'SINH_VIEN') Object.assign(body, { khoaHoc: parseInt($('tkKhoaHoc').value) || null, maLopSH: $('tkLop').value, maCTDT: $('tkCTDT').value });
+        if (vt === 'GIANG_VIEN') Object.assign(body, { maKhoa: $('tkKhoa').value, hocVi: $('tkHocVi').value });
+        if (vt === 'CHUYEN_VIEN') Object.assign(body, { phongBan: $('tkPhongBan').value });
+        try {
+            const kq = await api('/QuanTri/TaoTaiKhoan', body);
+            if (kq.thanhCong) taiLai(); else { $('tkLoi').textContent = kq.thongDiep; $('tkLoi').classList.remove('d-none'); }
+        } catch (e) { toast(e.message, 'danger'); }
+    });
+
+    document.querySelectorAll('.nut-khoa').forEach(b => b.addEventListener('click', async () => {
+        const khoa = b.dataset.khoa === 'true';
+        if (!await xacNhan({ tieuDe: khoa ? 'Khóa tài khoản?' : 'Mở khóa tài khoản?', noiDung: `${khoa ? 'Khóa' : 'Mở khóa'} tài khoản <b>${escapeHtml(b.dataset.ma)}</b>${khoa ? '. Người dùng sẽ không đăng nhập được nữa.' : '.'}`, nutDongY: khoa ? 'Khóa' : 'Mở khóa', loaiNut: khoa ? 'danger' : 'primary' })) return;
+        try {
+            const kq = await api('/QuanTri/Khoa', { tenDangNhap: b.dataset.ma, khoa });
+            if (kq.thanhCong) taiLai(); else toast(kq.thongDiep, 'danger');
+        } catch (e) { toast(e.message, 'danger'); }
+    }));
+
+    let dangDat = null;
+    document.querySelectorAll('.nut-mk').forEach(b => b.addEventListener('click', () => {
+        dangDat = b.dataset.ma; $('mkTieuDe').textContent = 'Đặt lại mật khẩu của ' + dangDat; $('mkMoi').value = ''; $('mkLoi').classList.add('d-none'); mo('hopMK').show();
+    }));
+    $('mkLuu').addEventListener('click', async () => {
+        try {
+            const kq = await api('/QuanTri/DatLaiMatKhau', { tenDangNhap: dangDat, matKhau: $('mkMoi').value });
+            if (kq.thanhCong) { mo('hopMK').hide(); toast(kq.thongDiep); } else { $('mkLoi').textContent = kq.thongDiep; $('mkLoi').classList.remove('d-none'); }
+        } catch (e) { toast(e.message, 'danger'); }
+    });
+})();
+</script>
+}

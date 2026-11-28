@@ -1,1 +1,27 @@
 @* Mục menu của Đợt 2. Chỉ luồng Đợt 2 sửa file này. Mỗi mục: <a class="subnav-link" asp-controller=".." asp-action="..">..</a>, tự kiểm tra vai trò. *@
+@inject QLDKHP.Web.Data.ICoVanRepository CoVanRepo
+@{
+    var ctl = (ViewContext.RouteData.Values["controller"] as string) ?? "";
+    var act = (ViewContext.RouteData.Values["action"] as string) ?? "";
+    string Mau(string c, string? a = null) => string.Equals(ctl, c, StringComparison.OrdinalIgnoreCase)
+        && (a is null || string.Equals(act, a, StringComparison.OrdinalIgnoreCase)) ? " active" : "";
+    var quanLyDaoTao = User.IsInRole(VaiTro.ChuyenVien) || User.IsInRole(VaiTro.QuanTri);
+    var laCoVan = User.IsInRole(VaiTro.GiangVien) && await CoVanRepo.LaCoVan(User.Identity!.Name!);
+}
+@if (User.IsInRole(VaiTro.QuanTri))
+{
+    <a class="subnav-link@(Mau("QuanTri", "Index"))" asp-controller="QuanTri" asp-action="Index"><i class="bi bi-speedometer2"></i>Quản trị</a>
+    <a class="subnav-link@(Mau("QuanTri", "TaiKhoan"))" asp-controller="QuanTri" asp-action="TaiKhoan"><i class="bi bi-people"></i>Người dùng</a>
+    <a class="subnav-link@(Mau("QuanTri", "NhatKy"))" asp-controller="QuanTri" asp-action="NhatKy"><i class="bi bi-journal-text"></i>Nhật ký</a>
+    <a class="subnav-link@(Mau("QuanTri", "SaoLuu"))" asp-controller="QuanTri" asp-action="SaoLuu"><i class="bi bi-hdd"></i>Sao lưu</a>
+}
+@if (quanLyDaoTao)
+{
+    <a class="subnav-link@(Mau("HocPhan", "Index"))" asp-controller="HocPhan" asp-action="Index"><i class="bi bi-book"></i>Học phần</a>
+    <a class="subnav-link@(Mau("HocPhan", "CTDT"))" asp-controller="HocPhan" asp-action="CTDT"><i class="bi bi-diagram-3"></i>Chương trình đào tạo</a>
+}
+@if (laCoVan)
+{
+    <a class="subnav-link@(Mau("CoVan"))" asp-controller="CoVan" asp-action="Index"><i class="bi bi-people-fill"></i>Cố vấn học tập</a>
+}
+<a class="subnav-link@(Mau("TaiKhoan"))" asp-controller="TaiKhoan" asp-action="Index"><i class="bi bi-person-gear"></i>Tài khoản của tôi</a>
