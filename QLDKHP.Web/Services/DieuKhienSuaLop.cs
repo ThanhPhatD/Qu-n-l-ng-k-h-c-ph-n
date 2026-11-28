@@ -82,7 +82,8 @@ public class DieuKhienSuaLop(
             var trung = await SinhVienBiTrung(lop, lichMoi);
             kq.Add(trung.Count == 0
                 ? new("ok", $"Lịch mới không trùng với lớp nào của {lop.SiSoHienTai} sinh viên đã đăng ký; các em sẽ nhận thông báo đổi lịch.")
-                : new("canhbao", $"{trung.Count} sinh viên sẽ bị trùng lịch và được báo để tự đổi lớp: {string.Join("; ", trung)}."));
+                : new("canhbao", $"{trung.Count} sinh viên sẽ bị trùng lịch và được báo để tự đổi lớp: {string.Join("; ", trung.Take(8))}" +
+                                 (trung.Count > 8 ? $" và {trung.Count - 8} sinh viên khác." : ".")));
         }
         if (n.MaGV != lop.MaGV && lop.MaGV is not null && n.MaGV is not null)
             kq.Add(new("ok", $"Đổi giảng viên từ {lop.TenGV}: cả hai giảng viên sẽ nhận thông báo."));
