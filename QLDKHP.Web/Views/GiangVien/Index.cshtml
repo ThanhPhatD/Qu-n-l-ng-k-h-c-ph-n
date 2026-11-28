@@ -6,7 +6,10 @@
     var lopSH = Model.SinhVien.Select(s => s.MaLopSH).Distinct().OrderBy(x => x).ToList();
 }
 
-<h1 class="page-title">Lớp học phần được phân công</h1>
+<div class="d-flex flex-wrap align-items-start gap-2">
+    <h1 class="page-title">Lớp học phần được phân công</h1>
+    <a class="btn btn-outline-primary btn-sm ms-auto" asp-controller="ThoiKhoaBieu" asp-action="GiangVien"><i class="bi bi-calendar2-week me-1"></i>Lịch giảng dạy</a>
+</div>
 <p class="page-sub">Xem danh sách sinh viên của từng lớp, kể cả khi danh sách chưa chốt, và tải về file Excel.</p>
 
 <div class="row g-3">

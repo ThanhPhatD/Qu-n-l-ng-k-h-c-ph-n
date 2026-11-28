@@ -1,0 +1,50 @@
+@model TrangTraCuu
+@{
+    ViewData["Title"] = "Tra cứu học phần";
+}
+
+<h1 class="page-title">Tra cứu học phần</h1>
+<p class="page-sub">Tìm học phần và lớp học phần đang mở của @(Model.HocKy?.Ten ?? "học kỳ hiện tại") theo mã, tên học phần, khoa, mã lớp hoặc giảng viên.</p>
+
+<form method="get" class="panel panel-body d-flex flex-wrap gap-3 align-items-center mb-3">
+    <div class="input-group" style="max-width:480px">
+        <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+        <input class="form-control" name="q" value="@Model.TuKhoa" placeholder="Ví dụ: INF0512, lập trình, gv02" autofocus />
+    </div>
+    <div class="form-check mb-0">
+        <input class="form-check-input" type="checkbox" id="tatCa" name="tatCa" value="true" checked="@Model.CaChuaMoLop" />
+        <label class="form-check-label" for="tatCa">Gồm cả học phần chưa có lớp mở</label>
+    </div>
+    <button class="btn btn-primary" type="submit">Tra cứu</button>
+</form>
+
+<div class="panel">
+    <div class="panel-head"><h2>Kết quả</h2><span class="tag tag-grey ms-auto">@Model.KetQua.Count học phần</span></div>
+    @if (Model.KetQua.Count == 0)
+    {
+        <div class="empty"><i class="bi bi-search"></i>Không tìm thấy học phần phù hợp.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-app table-stack">
+                <thead><tr><th>Mã HP</th><th>Học phần</th><th>TC</th><th>Loại</th><th>Khoa</th><th>Lớp đang mở</th><th>Chỗ trống</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var k in Model.KetQua)
+                    {
+                        <tr>
+                            <td class="td-main">@k.HocPhan.MaHP</td>
+                            <td data-label="Học phần">@k.HocPhan.TenHP</td>
+                            <td data-label="Tín chỉ">@k.HocPhan.SoTinChi</td>
+                            <td data-label="Loại">@k.HocPhan.LoaiHP</td>
+                            <td data-label="Khoa">@k.HocPhan.TenKhoa</td>
+                            <td data-label="Lớp đang mở">@if (k.LopMo.Count > 0) { <span class="tag tag-green">@k.LopMo.Count lớp</span> } else { <span class="tag tag-grey">Chưa có</span> }</td>
+                            <td data-label="Chỗ trống">@(k.LopMo.Count > 0 ? k.TongChoTrong.ToString() : "–")</td>
+                            <td class="text-end td-actions"><a class="btn btn-sm btn-outline-primary" asp-action="ChiTiet" asp-route-id="@MaHoa.Ma(k.HocPhan.MaHP)">Chi tiết</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

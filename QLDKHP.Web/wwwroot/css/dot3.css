@@ -1,1 +1,104 @@
 /* CSS riêng của Đợt 3. Chỉ luồng Đợt 3 sửa file này. */
+
+/* ---- Thống kê ---- */
+.d3-stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; }
+.d3-bars { display: flex; flex-direction: column; gap: 8px; }
+.d3-bar-row { display: grid; grid-template-columns: minmax(110px, 260px) 1fr 70px; gap: 12px; align-items: center; font-size: .85rem; }
+.d3-bar-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
+.d3-bar-track { height: 12px; background: var(--ice); border-radius: 6px; overflow: hidden; }
+.d3-bar-track span { display: block; height: 100%; background: var(--green); border-radius: 6px; }
+.d3-bar-track span.warn { background: var(--amber); }
+.d3-bar-track span.full { background: var(--red); }
+.d3-bar-val { text-align: right; font-weight: 600; color: var(--navy); }
+.table-app tr.d3-thieu td { background: var(--amber-soft); }
+.accordion-button:not(.collapsed) { background: var(--ice); color: var(--navy); box-shadow: none; }
+
+/* ---- Tra cứu ---- */
+.d3-dl > div { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.d3-dl > div:last-child { border-bottom: 0; }
+.d3-dl dt { font-size: .78rem; color: var(--muted); font-weight: 500; text-transform: uppercase; letter-spacing: .04em; }
+.d3-dl dd { margin: 2px 0 0; font-weight: 500; }
+
+/* ---- Thời khóa biểu dạng lưới thứ x tiết ---- */
+.tkb3 { width: 100%; border-collapse: collapse; table-layout: fixed; min-width: 760px; }
+.tkb3 th, .tkb3 td { border: 1px solid var(--line); padding: 0; vertical-align: top; }
+.tkb3 thead th { background: #FAFBFD; font-size: .78rem; font-weight: 600; color: var(--muted); text-align: center; padding: 8px 4px; }
+.tkb3 .tkb3-tiet { width: 74px; background: #FAFBFD; text-align: center; font-weight: 600; font-size: .8rem; color: var(--navy); vertical-align: middle; padding: 2px 4px; }
+.tkb3 .tkb3-tiet small { display: block; font-weight: 400; color: var(--muted); font-size: .68rem; }
+.tkb3 .tkb3-tiet em { display: block; font-style: normal; font-size: .66rem; color: var(--blue); }
+.tkb3 tbody tr { height: 38px; }
+.tkb3 tr.tkb3-ngat > * { border-top: 2px solid #C7D0E4; }
+.tkb3 td { position: relative; }
+.tkb3-item { padding: 3px 6px; font-size: .72rem; line-height: 1.25; border-left: 3px solid var(--blue); background: var(--blue-soft); height: 100%; min-height: 37px; }
+.tkb3-item b { display: block; color: var(--navy); font-size: .74rem; }
+.tkb3-item.tiep { color: transparent; }
+.tkb3-tuan { display: block; color: var(--muted); font-size: .66rem; }
+.tkb3-item.m1 { border-color: var(--green); background: var(--green-soft); }
+.tkb3-item.m2 { border-color: var(--amber); background: var(--amber-soft); }
+.tkb3-item.m3 { border-color: var(--red); background: var(--red-soft); }
+.tkb3-item.m4 { border-color: #7B4FB7; background: #F0EAFA; }
+.tkb3-item.m5 { border-color: #1F8A99; background: #E1F3F5; }
+.in-thong-tin { margin-bottom: 12px; font-size: .92rem; }
+
+/* ---- Phiếu đăng ký (A4) ---- */
+.phieu { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 28px 32px; max-width: 900px; margin: 0 auto 24px; }
+.phieu-dau { display: flex; align-items: center; gap: 20px; border-bottom: 2px solid var(--navy); padding-bottom: 14px; margin-bottom: 16px; }
+.phieu-logo { height: 64px; }
+.in-truong { font-weight: 700; color: var(--navy); font-size: 1rem; letter-spacing: .02em; }
+.in-tieu-de { font-weight: 700; font-size: 1.35rem; color: var(--navy); margin-top: 2px; }
+.phieu-hk { color: var(--muted); margin-top: 2px; }
+.phieu-sv { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 24px; margin-bottom: 16px; }
+.phieu-sv > div { display: flex; gap: 8px; }
+.phieu-sv dt { font-weight: 500; color: var(--muted); min-width: 120px; }
+.phieu-sv dd { margin: 0; font-weight: 600; }
+.phieu-bang { width: 100%; border-collapse: collapse; font-size: .88rem; }
+.phieu-bang th, .phieu-bang td { border: 1px solid #9AA4BA; padding: 6px 8px; vertical-align: top; }
+.phieu-bang thead th { background: var(--ice); text-align: center; }
+.phieu-bang .c { text-align: center; }
+.phieu-bang .r { text-align: right; font-weight: 600; }
+.phieu-ghi-chu { font-size: .8rem; color: var(--muted); margin: 10px 0 16px; font-style: italic; }
+.phieu-chan { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; }
+.phieu-ky { display: flex; gap: 64px; text-align: center; }
+.phieu-ky div { min-width: 170px; min-height: 120px; }
+.phieu-ky b, .phieu-ky small { display: block; }
+.phieu-ky small { color: var(--muted); }
+
+@media (max-width: 992px) {
+    .d3-stats { grid-template-columns: repeat(2, 1fr); }
+    .d3-bar-row { grid-template-columns: 90px 1fr 56px; gap: 8px; }
+    .phieu { padding: 16px; }
+    .phieu-sv { grid-template-columns: 1fr; }
+    .phieu-ky { gap: 16px; }
+    .phieu-chan { flex-direction: column; }
+}
+
+/* ---- In ấn ---- */
+@page { size: A4; margin: 12mm; }
+@page tkb { size: A4 landscape; margin: 10mm; }
+.trang-tkb { page: tkb; }
+
+@media print {
+    body { background: #fff !important; font-size: 11pt; }
+    .topbar, .subnav, .khong-in, .toast-container, .modal, .btn, #khungToast { display: none !important; }
+    main { padding: 0 !important; max-width: none !important; }
+    .panel, .phieu { border: 0 !important; box-shadow: none !important; border-radius: 0 !important; }
+    .phieu { padding: 0 !important; max-width: none !important; margin: 0 !important; }
+    .in-dau, .in-chan { display: block !important; text-align: center; }
+    .in-dau { margin-bottom: 8px; }
+    .in-chan { margin-top: 10px; font-size: 9pt; text-align: right; }
+    .phieu-chan, .phieu-bang tr, .tkb3 tr { break-inside: avoid; }
+    .phieu-ky div { min-height: 100px; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .table-responsive { overflow: visible !important; }
+    .tkb3 { min-width: 0; font-size: 8pt; }
+    .tkb3 tbody tr { height: 26px; }
+    .tkb3-item { font-size: 7pt; min-height: 25px; }
+    .tkb3-item b { font-size: 7.5pt; }
+    /* bảng danh sách lớp trong bản in thời khóa biểu */
+    .trang-tkb .table-stack thead { display: table-header-group !important; }
+    .trang-tkb .table-stack, .trang-tkb .table-stack tbody { display: table !important; }
+    .trang-tkb .table-stack tr { display: table-row !important; }
+    .trang-tkb .table-stack td { display: table-cell !important; text-align: left !important; padding: 3px 6px !important; border: 1px solid #9AA4BA !important; }
+    .trang-tkb .table-stack td::before { display: none !important; }
+    .trang-tkb .table-stack th { border: 1px solid #9AA4BA !important; }
+}

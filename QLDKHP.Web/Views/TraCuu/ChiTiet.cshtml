@@ -1,0 +1,83 @@
+@model TrangChiTietHocPhan
+@{
+    var hp = Model.HocPhan;
+    ViewData["Title"] = hp.TenHP;
+    var tienQuyet = Model.DieuKien.Where(d => d.LoaiDieuKien == "TIEN_QUYET").ToList();
+    var hocTruoc = Model.DieuKien.Where(d => d.LoaiDieuKien == "HOC_TRUOC").ToList();
+}
+
+<a class="small text-decoration-none" asp-action="Index"><i class="bi bi-arrow-left me-1"></i>Quay lại tra cứu</a>
+<h1 class="page-title mt-1">@hp.TenHP</h1>
+<div class="text-muted mb-3">@hp.MaHP · @Model.HocKy?.Ten</div>
+
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="panel h-100">
+            <div class="panel-head"><h2>Thông tin học phần</h2></div>
+            <dl class="panel-body mb-0 d3-dl">
+                <div><dt>Mã học phần</dt><dd>@hp.MaHP</dd></div>
+                <div><dt>Số tín chỉ</dt><dd>@hp.SoTinChi</dd></div>
+                <div><dt>Loại học phần</dt><dd>@hp.LoaiHP</dd></div>
+                <div><dt>Khoa phụ trách</dt><dd>@hp.TenKhoa</dd></div>
+                <div>
+                    <dt>Tiên quyết</dt>
+                    <dd>
+                        @if (tienQuyet.Count == 0) { <span class="text-muted">Không có</span> }
+                        @foreach (var d in tienQuyet)
+                        {
+                            <div>@d.TenHPDieuKien (@d.MaHPDieuKien)@(d.DiemToiThieu is { } diem ? $" – đạt từ {diem:0.0} điểm" : " – đã đạt")</div>
+                        }
+                    </dd>
+                </div>
+                <div>
+                    <dt>Học trước</dt>
+                    <dd>
+                        @if (hocTruoc.Count == 0) { <span class="text-muted">Không có</span> }
+                        @foreach (var d in hocTruoc) { <div>@d.TenHPDieuKien (@d.MaHPDieuKien) – chỉ cần đã học</div> }
+                    </dd>
+                </div>
+            </dl>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="panel h-100">
+            <div class="panel-head"><h2>Lớp đang mở</h2><span class="tag tag-grey ms-auto">@Model.LopMo.Count lớp</span></div>
+            @if (Model.LopMo.Count == 0)
+            {
+                <div class="empty"><i class="bi bi-calendar-x"></i>Học phần này chưa có lớp nào đang mở trong học kỳ hiện tại.</div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-app table-stack">
+                        <thead><tr><th>Mã lớp</th><th>Lịch học</th><th>Phòng</th><th>Giảng viên</th><th>Chỗ trống</th></tr></thead>
+                        <tbody>
+                            @foreach (var l in Model.LopMo)
+                            {
+                                var p = l.SiSoToiDa == 0 ? 0 : l.SiSoHienTai * 100 / l.SiSoToiDa;
+                                <tr>
+                                    <td class="td-main">@l.MaLHP</td>
+                                    <td data-label="Lịch học">@l.MoTaLich</td>
+                                    <td data-label="Phòng">@l.MoTaPhong</td>
+                                    <td data-label="Giảng viên">@l.TenGV</td>
+                                    <td data-label="Chỗ trống" class="seat">
+                                        @if (l.ConCho()) { <b>@l.SoChoTrong</b><span class="text-muted"> / @l.SiSoToiDa</span> } else { <span class="tag tag-red">Đã đầy</span> }
+                                        <div class="seat-bar @(p >= 100 ? "full" : p >= 80 ? "warn" : "")"><span style="width:@p%"></span></div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            @if (Model.SoLopKhac > 0)
+            {
+                <div class="panel-body small text-muted border-top">Ngoài ra có @Model.SoLopKhac lớp ở trạng thái khác (chờ công bố, đã đóng đăng ký, đã chốt…), không nhận đăng ký.</div>
+            }
+            @if (User.IsInRole("SINH_VIEN"))
+            {
+                <div class="panel-body border-top"><a class="btn btn-primary btn-sm" asp-controller="SinhVien" asp-action="Index" asp-route-hp="@MaHoa.Ma(hp.MaHP)"><i class="bi bi-pencil-square me-1"></i>Đến trang đăng ký học phần này</a></div>
+            }
+        </div>
+    </div>
+</div>

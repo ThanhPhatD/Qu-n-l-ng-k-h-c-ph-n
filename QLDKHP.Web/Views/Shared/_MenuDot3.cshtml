@@ -1,1 +1,15 @@
 @* Mục menu của Đợt 3. Chỉ luồng Đợt 3 sửa file này. Mỗi mục: <a class="subnav-link" asp-controller=".." asp-action="..">..</a>, tự kiểm tra vai trò. *@
+<a class="subnav-link" asp-controller="TraCuu" asp-action="Index"><i class="bi bi-search"></i>Tra cứu</a>
+@if (User.IsInRole("CHUYEN_VIEN") || User.IsInRole("QUAN_TRI"))
+{
+    <a class="subnav-link" asp-controller="ThongKe" asp-action="Index"><i class="bi bi-bar-chart-line"></i>Thống kê</a>
+}
+@if (User.IsInRole("SINH_VIEN"))
+{
+    <a class="subnav-link" asp-controller="ThoiKhoaBieu" asp-action="Index"><i class="bi bi-calendar-week"></i>Thời khóa biểu</a>
+    <a class="subnav-link" asp-controller="InAn" asp-action="PhieuDangKy"><i class="bi bi-printer"></i>In phiếu</a>
+}
+@if (User.IsInRole("GIANG_VIEN"))
+{
+    <a class="subnav-link" asp-controller="ThoiKhoaBieu" asp-action="GiangVien"><i class="bi bi-calendar2-week"></i>Lịch giảng dạy</a>
+}

@@ -1,0 +1,75 @@
+@model TrangPhieuDangKy
+@{
+    ViewData["Title"] = "Phiếu đăng ký học phần";
+    var sv = Model.SinhVien;
+}
+
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3 khong-in">
+    <div>
+        <h1 class="page-title">Phiếu đăng ký học phần</h1>
+        <div class="text-muted">Bản in khổ A4 gồm các lớp còn hiệu lực của học kỳ hiện tại.</div>
+    </div>
+    <div class="ms-auto d-flex gap-2">
+        <a class="btn btn-outline-primary" asp-controller="SinhVien" asp-action="Index"><i class="bi bi-arrow-left me-1"></i>Quay lại đăng ký</a>
+        <button class="btn btn-primary" type="button" onclick="window.print()"><i class="bi bi-printer me-1"></i>In</button>
+    </div>
+</div>
+
+<article class="trang-in phieu">
+    <header class="phieu-dau">
+        <img src="~/img/logo-tdmu.png" alt="" class="phieu-logo" />
+        <div>
+            <div class="in-truong">TRƯỜNG ĐẠI HỌC THỦ DẦU MỘT</div>
+            <div class="in-tieu-de">PHIẾU ĐĂNG KÝ HỌC PHẦN</div>
+            <div class="phieu-hk">@(Model.HocKy?.Ten ?? "Chưa có học kỳ")</div>
+        </div>
+    </header>
+
+    <dl class="phieu-sv">
+        <div><dt>Mã số sinh viên</dt><dd>@sv.MaSV</dd></div>
+        <div><dt>Họ và tên</dt><dd>@sv.HoTen</dd></div>
+        <div><dt>Lớp sinh hoạt</dt><dd>@sv.MaLopSH</dd></div>
+        <div><dt>Khóa</dt><dd>@sv.KhoaHoc</dd></div>
+    </dl>
+
+    @if (Model.DaDangKy.Count == 0)
+    {
+        <div class="empty"><i class="bi bi-inbox"></i>Bạn chưa đăng ký lớp nào trong học kỳ này.</div>
+    }
+    else
+    {
+        <table class="phieu-bang">
+            <thead><tr><th>STT</th><th>Mã lớp</th><th>Học phần</th><th>TC</th><th>Lịch học</th><th>Phòng</th><th>Giảng viên</th><th>Trạng thái</th></tr></thead>
+            <tbody>
+                @{ var i = 1; }
+                @foreach (var d in Model.DaDangKy)
+                {
+                    <tr>
+                        <td class="c">@(i++)</td>
+                        <td>@d.Lop.MaLHP</td>
+                        <td>@d.Lop.TenHP</td>
+                        <td class="c">@d.Lop.SoTinChi</td>
+                        <td>@d.Lop.MoTaLich</td>
+                        <td>@d.Lop.MoTaPhong</td>
+                        <td>@d.Lop.TenGV</td>
+                        <td>@(d.TrangThai == TrangThaiDangKy.ChoDuyetHuy ? "Chờ duyệt hủy" : d.Lop.TrangThai is TrangThaiLHP.DaChot or TrangThaiLHP.DangGiangDay ? "Đã chốt" : "Đã đăng ký")</td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr><td colspan="3" class="r">Tổng số tín chỉ</td><td class="c">@Model.TongTinChi</td><td colspan="4"></td></tr>
+                <tr><td colspan="3" class="r">Học phí tạm tính (@KetNoiKHTCGiaLap.DonGiaTinChi.ToString("N0") đ/tín chỉ)</td><td colspan="5"><b>@(Model.HocPhi is { } hp ? hp.ToString("N0") + " đ" : "Đang cập nhật")</b></td></tr>
+            </tfoot>
+        </table>
+    }
+
+    <div class="phieu-ghi-chu">Học phí chỉ mang tính tạm tính, theo số liệu giả lập từ Hệ thống Kế hoạch – Tài chính; số phải nộp chính thức theo thông báo của Phòng Kế hoạch – Tài chính.</div>
+
+    <footer class="phieu-chan">
+        <div class="phieu-ngay">Ngày in: @Model.NgayIn.ToString("HH:mm dd/MM/yyyy")</div>
+        <div class="phieu-ky">
+            <div><b>Sinh viên</b><small>(ký, ghi rõ họ tên)</small></div>
+            <div><b>Phòng Đào tạo</b><small>(ký, đóng dấu)</small></div>
+        </div>
+    </footer>
+</article>
