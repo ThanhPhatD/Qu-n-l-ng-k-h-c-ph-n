@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
@@ -21,6 +22,18 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         o.AccessDeniedPath = "/Account/Login";
         o.ExpireTimeSpan = TimeSpan.FromHours(8);
         o.SlidingExpiration = true;
+        // Tài khoản bị khóa hoặc được đổi vai trò (UC13) thì phiên đăng nhập cũ hết hiệu lực ngay.
+        o.Events.OnValidatePrincipal = async ctx =>
+        {
+            var ten = ctx.Principal?.Identity?.Name;
+            if (ten is null) return;
+            var nd = await ctx.HttpContext.RequestServices.GetRequiredService<IDanhMucRepository>().NguoiDung(ten);
+            if (nd is null || !nd.DangHoatDong || !ctx.Principal!.IsInRole(nd.VaiTro))
+            {
+                ctx.RejectPrincipal();
+                await ctx.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            }
+        };
     });
 
 // Tầng truy cập dữ liệu (repository) và tầng nghiệp vụ (lớp điều khiển) – Hình 4.1, 4.3

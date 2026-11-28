@@ -320,7 +320,13 @@ public interface IQuanTriRepository
     Task<List<LopSinhHoat>> CacLopSH();
     Task<List<CTDTInfo>> CacCTDT();
     Task<List<KhoaInfo>> CacKhoa();
-    Task<(string Tep, string? ThuMuc)> SaoLuu();
+    Task<(string Tep, string? ThuMuc)> SaoLuu(string? hauTo = null);
+    /// <summary>Các bản sao lưu toàn bộ của CSDL đang dùng, mới nhất trước (lịch sử msdb).</summary>
+    Task<List<BanSaoLuu>> CacBanSaoLuu();
+    /// <summary>Phục hồi CSDL từ bản sao lưu có mã trong msdb. Trả về tệp đã dùng, null nếu không tìm thấy bản đó.</summary>
+    Task<string?> PhucHoi(int maBanSaoLuu);
+    /// <summary>Đổi vai trò; khi vướng khóa ngoại thì trả về tên bảng đang tham chiếu.</summary>
+    Task<(KetQuaDoiVaiTro KetQua, string? VaiTroCu, string? BangVuong)> DoiVaiTro(YeuCauDoiVaiTro yc);
 }
 
 public class QuanTriRepository(IDbConnectionFactory db) : IQuanTriRepository
@@ -458,17 +464,124 @@ public class QuanTriRepository(IDbConnectionFactory db) : IQuanTriRepository
     }
 
     /// <summary>BACKUP DATABASE ra thư mục sao lưu mặc định của SQL Server. Ném SqlException nếu thiếu quyền.</summary>
-    public async Task<(string Tep, string? ThuMuc)> SaoLuu()
+    public async Task<(string Tep, string? ThuMuc)> SaoLuu(string? hauTo = null)
     {
         using var c = db.Tao();
         await c.OpenAsync();
         var tenDb = c.Database;
-        var tep = $"{tenDb}_{DateTime.Now:yyyyMMdd_HHmmss}.bak";
+        // Thêm mili giây để hai lần sao lưu liền nhau không ghi đè cùng một tệp (WITH INIT).
+        var tep = $"{tenDb}_{DateTime.Now:yyyyMMdd_HHmmss_fff}{hauTo}.bak";
         string? thuMuc = null;
         try { thuMuc = await c.ExecuteScalarAsync<string?>("SELECT CAST(SERVERPROPERTY('InstanceDefaultBackupPath') AS NVARCHAR(500))"); }
         catch (SqlException) { }
         // Tên tệp không có đường dẫn: SQL Server ghi vào thư mục sao lưu mặc định của phiên bản.
         await c.ExecuteAsync($"BACKUP DATABASE [{tenDb.Replace("]", "]]")}] TO DISK = @tep WITH INIT, NAME = @ten", new { tep, ten = "Sao lưu " + tenDb }, commandTimeout: 600);
         return (tep, thuMuc);
+    }
+
+    private const string SqlBanSaoLuu = """
+        SELECT bs.backup_set_id AS Ma, mf.physical_device_name AS Tep, bs.backup_finish_date AS ThoiGian,
+               CAST(bs.backup_size AS DECIMAL(20,0)) AS KichThuoc, CAST(bs.position AS INT) AS ViTri
+        FROM msdb.dbo.backupset bs
+        JOIN msdb.dbo.backupmediafamily mf ON mf.media_set_id = bs.media_set_id
+        WHERE bs.database_name = @tenDb AND bs.type = 'D' AND mf.device_type IN (2, 102) AND mf.family_sequence_number = 1
+        """;
+
+    public async Task<List<BanSaoLuu>> CacBanSaoLuu()
+    {
+        using var c = db.Tao();
+        await c.OpenAsync();
+        var ds = (await c.QueryAsync<BanSaoLuu>($"SELECT TOP 20 * FROM ({SqlBanSaoLuu}) x ORDER BY ThoiGian DESC", new { tenDb = c.Database })).ToList();
+        foreach (var b in ds)
+        {
+            // sys.dm_os_file_exists có từ SQL Server 2017; thiếu quyền hoặc bản cũ thì để null.
+            try { b.TonTai = await c.ExecuteScalarAsync<bool>("SELECT file_exists FROM sys.dm_os_file_exists(@Tep)", new { b.Tep }); }
+            catch (SqlException) { b.TonTai = null; }
+        }
+        return ds;
+    }
+
+    public async Task<string?> PhucHoi(int maBanSaoLuu)
+    {
+        string tep, tenDb;
+        int viTri;
+        using (var c = db.Tao())
+        {
+            await c.OpenAsync();
+            tenDb = c.Database;
+            var ban = await c.QuerySingleOrDefaultAsync<BanSaoLuu>(
+                $"SELECT * FROM ({SqlBanSaoLuu}) x WHERE Ma = @maBanSaoLuu", new { tenDb, maBanSaoLuu });
+            if (ban is null) return null;
+            (tep, viTri) = (ban.Tep, ban.ViTri);
+        }
+        // Mã bản sao lưu đã lọc theo tên CSDL nên đường dẫn tệp lấy từ msdb, không lấy từ người dùng.
+        var ten = "[" + tenDb.Replace("]", "]]") + "]";
+        SqlConnection.ClearAllPools();
+        try
+        {
+            using var c = db.Tao();
+            await c.OpenAsync();
+            // Ngắt các kết nối khác rồi rời CSDL trong cùng một lô để không ai chen vào trước lệnh RESTORE.
+            await c.ExecuteAsync($"""
+                ALTER DATABASE {ten} SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
+                USE master;
+                RESTORE DATABASE {ten} FROM DISK = @tep WITH FILE = @viTri, REPLACE;
+                """, new { tep, viTri }, commandTimeout: 900);
+        }
+        finally
+        {
+            SqlConnection.ClearAllPools();
+            // Dù phục hồi thành công hay lỗi, trả CSDL về chế độ nhiều người dùng.
+            string csMaster;
+            using (var tam = db.Tao()) csMaster = new SqlConnectionStringBuilder(tam.ConnectionString) { InitialCatalog = "master" }.ConnectionString;
+            await using var m = new SqlConnection(csMaster);
+            await m.OpenAsync();
+            await m.ExecuteAsync($"IF DB_ID(@tenDb) IS NOT NULL ALTER DATABASE {ten} SET MULTI_USER", new { tenDb });
+        }
+        // Bản sao lưu có thể có trước một số script nâng cấp: chạy lại (các script chạy lại không lỗi).
+        using (var c = db.Tao())
+        {
+            await c.OpenAsync();
+            await DbInitializer.ChayNangCap(c, Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance);
+        }
+        return tep;
+    }
+
+    public async Task<(KetQuaDoiVaiTro KetQua, string? VaiTroCu, string? BangVuong)> DoiVaiTro(YeuCauDoiVaiTro yc)
+    {
+        using var c = db.Tao();
+        await c.OpenAsync();
+        using var tx = c.BeginTransaction();
+        var cu = await c.ExecuteScalarAsync<string?>(
+            "SELECT VaiTro FROM NGUOI_DUNG WITH (UPDLOCK) WHERE TenDangNhap = @TenDangNhap", yc, tx);
+        if (cu is null) return (KetQuaDoiVaiTro.KhongTimThay, null, null);
+        if (cu == VaiTro.SinhVien) return (KetQuaDoiVaiTro.LaSinhVien, cu, null);
+        if (cu == yc.VaiTro) return (KetQuaDoiVaiTro.TrungVaiTro, cu, null);
+        try
+        {
+            var xoa = cu switch
+            {
+                VaiTro.GiangVien => "DELETE FROM GIANG_VIEN WHERE MaGV = @TenDangNhap",
+                VaiTro.ChuyenVien => "DELETE FROM CHUYEN_VIEN_DAO_TAO WHERE MaCV = @TenDangNhap",
+                _ => "DELETE FROM QUAN_TRI_VIEN WHERE MaQTV = @TenDangNhap",
+            };
+            await c.ExecuteAsync(xoa, yc, tx);
+            var them = yc.VaiTro switch
+            {
+                VaiTro.GiangVien => "INSERT INTO GIANG_VIEN (MaGV, HocVi, MaKhoa) VALUES (@TenDangNhap, @HocVi, @MaKhoa)",
+                VaiTro.ChuyenVien => "INSERT INTO CHUYEN_VIEN_DAO_TAO (MaCV, PhongBan) VALUES (@TenDangNhap, @PhongBan)",
+                _ => "INSERT INTO QUAN_TRI_VIEN (MaQTV) VALUES (@TenDangNhap)",
+            };
+            await c.ExecuteAsync(them, yc, tx);
+            await c.ExecuteAsync("UPDATE NGUOI_DUNG SET VaiTro = @VaiTro WHERE TenDangNhap = @TenDangNhap", yc, tx);
+            tx.Commit();
+            return (KetQuaDoiVaiTro.DaDoi, cu, null);
+        }
+        catch (SqlException ex) when (ex.Number == 547)
+        {
+            tx.Rollback();
+            var m = System.Text.RegularExpressions.Regex.Match(ex.Message, @"table ""(?:dbo\.)?([^""]+)""");
+            return (KetQuaDoiVaiTro.VuongDuLieu, cu, m.Success ? m.Groups[1].Value : null);
+        }
     }
 }

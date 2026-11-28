@@ -1,12 +1,15 @@
+@using QLDKHP.Web.Controllers
+@model TrangSaoLuu
 @{
     ViewData["Title"] = "Sao lưu và phục hồi";
+    static string KichThuoc(decimal b) => b >= 1048576 ? $"{b / 1048576:0.#} MB" : $"{b / 1024:0} KB";
 }
 
 <h1 class="page-title">Sao lưu và phục hồi</h1>
-<div class="text-muted mb-3">Sao lưu cơ sở dữ liệu của hệ thống bằng lệnh BACKUP DATABASE của SQL Server.</div>
+<div class="text-muted mb-3">Sao lưu cơ sở dữ liệu bằng lệnh BACKUP DATABASE của SQL Server và phục hồi từ một bản sao lưu đã có.</div>
 
 <div class="row g-3">
-    <div class="col-lg-6">
+    <div class="col-lg-5">
         <div class="panel h-100">
             <div class="panel-head"><h2><i class="bi bi-hdd me-2 text-primary"></i>Sao lưu ngay</h2></div>
             <div class="panel-body">
@@ -16,18 +19,43 @@
             </div>
         </div>
     </div>
-    <div class="col-lg-6">
+    <div class="col-lg-7">
         <div class="panel h-100">
-            <div class="panel-head"><h2><i class="bi bi-arrow-counterclockwise me-2 text-primary"></i>Phục hồi (hướng dẫn)</h2></div>
-            <div class="panel-body small">
-                Phục hồi làm thay thế toàn bộ dữ liệu hiện tại nên không thực hiện từ giao diện web. Quản trị cơ sở dữ liệu thực hiện như sau:
-                <ol class="mt-2">
-                    <li>Dừng ứng dụng hoặc đảm bảo không còn người dùng đang kết nối.</li>
-                    <li>Mở SQL Server Management Studio, chuột phải cơ sở dữ liệu, chọn <b>Tasks → Restore → Database</b>, chọn tệp <code>.bak</code> cần phục hồi, tích <b>Overwrite the existing database</b> rồi OK.</li>
-                    <li>Hoặc dùng lệnh: <code>RESTORE DATABASE [Tên_CSDL] FROM DISK = N'đường_dẫn.bak' WITH REPLACE;</code> (chạy khi kết nối vào cơ sở dữ liệu <code>master</code>).</li>
-                    <li>Khởi động lại ứng dụng và kiểm tra đăng nhập.</li>
-                </ol>
+            <div class="panel-head"><h2><i class="bi bi-arrow-counterclockwise me-2 text-primary"></i>Phục hồi</h2></div>
+            <div class="panel-body border-bottom small">
+                Phục hồi thay <b>toàn bộ</b> dữ liệu hiện tại bằng dữ liệu của bản sao lưu: mọi người dùng đang thao tác bị ngắt kết nối trong lúc phục hồi.
+                Trước khi phục hồi, hệ thống tự sao lưu trạng thái hiện tại để có thể quay lại.
             </div>
+            @if (Model.Loi is not null)
+            {
+                <div class="panel-body"><div class="alert alert-warning mb-0">@Model.Loi</div></div>
+            }
+            else if (Model.BanSaoLuu.Count == 0)
+            {
+                <div class="empty"><i class="bi bi-archive"></i>Chưa có bản sao lưu nào của cơ sở dữ liệu này.</div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-app table-stack mb-0">
+                        <thead><tr><th>Thời điểm</th><th>Tệp</th><th>Dung lượng</th><th class="text-end">Thao tác</th></tr></thead>
+                        <tbody>
+                            @foreach (var b in Model.BanSaoLuu)
+                            {
+                                <tr class="@(b.TonTai == false ? "row-muted" : "")">
+                                    <td class="fw-semibold text-nowrap td-main">@b.ThoiGian.ToString("dd/MM/yyyy HH:mm:ss")</td>
+                                    <td data-label="Tệp" class="small text-break" title="@b.Tep">@System.IO.Path.GetFileName(b.Tep)@if (b.TonTai == false) { <span class="tag tag-red ms-1">Không còn tệp</span> }</td>
+                                    <td data-label="Dung lượng" class="text-nowrap">@KichThuoc(b.KichThuoc)</td>
+                                    <td class="text-end td-actions">
+                                        <button class="btn btn-sm btn-outline-danger nut-phuc-hoi" data-ma="@b.Ma" data-tg="@b.ThoiGian.ToString("dd/MM/yyyy HH:mm:ss")" disabled="@(b.TonTai == false)">Phục hồi</button>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            <div class="panel-body small text-muted d-none" id="kqPhucHoi"></div>
         </div>
     </div>
 </div>
@@ -42,8 +70,25 @@ document.getElementById('nutSaoLuu').addEventListener('click', async e => {
         kq.className = 'mt-3 alert ' + (d.thanhCong ? 'alert-success' : 'alert-danger');
         kq.textContent = d.thongDiep;
         toast(d.thanhCong ? 'Đã sao lưu cơ sở dữ liệu.' : 'Sao lưu không thành công.', d.thanhCong ? 'success' : 'danger');
+        if (d.thanhCong) setTimeout(taiLai, 1500);
     } catch (err) { kq.className = 'mt-3 alert alert-danger'; kq.textContent = err.message; }
     nut.disabled = false;
 });
+
+document.querySelectorAll('.nut-phuc-hoi').forEach(b => b.addEventListener('click', async () => {
+    if (!await xacNhan({
+        tieuDe: 'Phục hồi cơ sở dữ liệu?',
+        noiDung: `Toàn bộ dữ liệu sẽ quay về thời điểm <b>${escapeHtml(b.dataset.tg)}</b>. Các thay đổi sau thời điểm đó (đăng ký, lớp, tài khoản…) sẽ mất khỏi dữ liệu đang dùng, nhưng vẫn nằm trong bản sao lưu an toàn hệ thống tự tạo ngay trước khi phục hồi.`,
+        nutDongY: 'Phục hồi', loaiNut: 'danger' })) return;
+    const kq = document.getElementById('kqPhucHoi');
+    document.querySelectorAll('.nut-phuc-hoi, #nutSaoLuu').forEach(n => n.disabled = true);
+    kq.className = 'panel-body small text-muted'; kq.textContent = 'Đang sao lưu an toàn và phục hồi, vui lòng chờ…';
+    try {
+        const d = await api('/QuanTri/PhucHoi', { ma: parseInt(b.dataset.ma) });
+        if (d.thanhCong) { taiLai(); return; }
+        kq.className = 'panel-body'; kq.innerHTML = `<div class="alert alert-danger mb-0">${escapeHtml(d.thongDiep)}</div>`;
+    } catch (err) { kq.className = 'panel-body'; kq.innerHTML = `<div class="alert alert-danger mb-0">${escapeHtml(err.message)}</div>`; }
+    document.querySelectorAll('.nut-phuc-hoi, #nutSaoLuu').forEach(n => n.disabled = false);
+}));
 </script>
 }

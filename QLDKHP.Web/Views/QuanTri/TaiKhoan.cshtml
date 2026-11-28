@@ -1,4 +1,4 @@
-@using QLDKHP.Web.Controllers
+﻿@using QLDKHP.Web.Controllers
 @model TrangTaiKhoan
 @{
     ViewData["Title"] = "Quản lý tài khoản";
@@ -47,6 +47,10 @@
                             <td data-label="Thông tin" class="small">@t.ChiTiet</td>
                             <td data-label="Trạng thái"><span class="tag @(t.DangHoatDong ? "tag-green" : "tag-red")">@(t.DangHoatDong ? "Hoạt động" : "Đã khóa")</span></td>
                             <td class="text-end text-nowrap td-actions">
+                                @if (t.VaiTro != VaiTro.SinhVien)
+                                {
+                                    <button class="btn btn-sm btn-light nut-vt" data-ma="@t.TenDangNhap" data-vt="@t.VaiTro" disabled="@toi" title="@(toi ? "Không thể tự đổi vai trò của chính mình" : "Đổi vai trò")"><i class="bi bi-arrow-left-right"></i><span class="d-none d-xl-inline ms-1">Vai trò</span></button>
+                                }
                                 <button class="btn btn-sm btn-outline-primary nut-mk" data-ma="@t.TenDangNhap">Đặt lại MK</button>
                                 @if (t.DangHoatDong)
                                 {
@@ -64,7 +68,7 @@
         </div>
     }
 </div>
-<div class="small text-muted mt-2">Đổi vai trò của tài khoản có sẵn chưa được hỗ trợ vì mỗi vai trò gắn với dữ liệu riêng (lớp, chương trình, đăng ký…). Hãy khóa tài khoản cũ và tạo tài khoản mới.</div>
+<div class="small text-muted mt-2">Đổi vai trò áp dụng giữa giảng viên, chuyên viên Phòng Đào tạo và quản trị viên. Tài khoản sinh viên gắn với lớp, chương trình đào tạo, kết quả học tập nên không đổi được: hãy khóa tài khoản cũ và tạo tài khoản mới. Giảng viên còn được phân công lớp hoặc làm cố vấn phải được chuyển các lớp đó cho người khác trước.</div>
 
 <!-- Thêm tài khoản -->
 <div class="modal fade" id="hopTK" tabindex="-1" aria-hidden="true">
@@ -99,6 +103,33 @@
                 </div>
             </div>
             <div class="modal-footer"><button class="btn btn-light" data-bs-dismiss="modal">Hủy</button><button class="btn btn-primary" id="tkLuu">Tạo tài khoản</button></div>
+        </div>
+    </div>
+</div>
+
+<!-- Đổi vai trò -->
+<div class="modal fade" id="hopVT" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title" id="vtTieuDe"></h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button></div>
+            <div class="modal-body">
+                <div class="small text-muted mb-2" id="vtHienTai"></div>
+                <label class="form-label fw-semibold" for="vtMoi">Vai trò mới</label>
+                <select class="form-select" id="vtMoi">
+                    @foreach (var v in new[] { VaiTro.GiangVien, VaiTro.ChuyenVien, VaiTro.QuanTri }) { <option value="@v">@TenVaiTro.Cua(v)</option> }
+                </select>
+                <div class="row g-3 mt-0 nhom-vtm" data-vt="GIANG_VIEN">
+                    <div class="col-md-7"><label class="form-label fw-semibold" for="vtKhoa">Khoa</label>
+                        <select class="form-select" id="vtKhoa">@foreach (var k in Model.Khoa) { <option value="@k.MaKhoa">@k.TenKhoa</option> }</select></div>
+                    <div class="col-md-5"><label class="form-label fw-semibold" for="vtHocVi">Học vị</label><input class="form-control" id="vtHocVi" maxlength="30" placeholder="ThS., TS.…" /></div>
+                </div>
+                <div class="mt-3 nhom-vtm d-none" data-vt="CHUYEN_VIEN">
+                    <label class="form-label fw-semibold" for="vtPhongBan">Phòng ban</label><input class="form-control" id="vtPhongBan" maxlength="50" value="Phòng Đào tạo" />
+                </div>
+                <div class="form-text mt-2">Phiên đăng nhập đang mở của người dùng sẽ kết thúc; lần đăng nhập sau có quyền mới.</div>
+                <div class="text-danger small mt-2 d-none" id="vtLoi"></div>
+            </div>
+            <div class="modal-footer"><button class="btn btn-light" data-bs-dismiss="modal">Hủy</button><button class="btn btn-primary" id="vtLuu">Đổi vai trò</button></div>
         </div>
     </div>
 </div>
@@ -147,6 +178,28 @@
             if (kq.thanhCong) taiLai(); else toast(kq.thongDiep, 'danger');
         } catch (e) { toast(e.message, 'danger'); }
     }));
+
+    let dangDoi = null;
+    const tenVT = { GIANG_VIEN: 'Giảng viên', CHUYEN_VIEN: 'Chuyên viên Phòng Đào tạo', QUAN_TRI: 'Quản trị viên' };
+    function doiNhomVT() { document.querySelectorAll('.nhom-vtm').forEach(n => n.classList.toggle('d-none', n.dataset.vt !== $('vtMoi').value)); }
+    $('vtMoi').addEventListener('change', doiNhomVT);
+    document.querySelectorAll('.nut-vt').forEach(b => b.addEventListener('click', () => {
+        dangDoi = b.dataset.ma;
+        $('vtTieuDe').textContent = 'Đổi vai trò của ' + dangDoi;
+        $('vtHienTai').textContent = 'Vai trò hiện tại: ' + (tenVT[b.dataset.vt] ?? b.dataset.vt);
+        [...$('vtMoi').options].forEach(o => o.disabled = o.value === b.dataset.vt);
+        $('vtMoi').value = [...$('vtMoi').options].find(o => !o.disabled).value;
+        $('vtLoi').classList.add('d-none'); doiNhomVT(); mo('hopVT').show();
+    }));
+    $('vtLuu').addEventListener('click', async () => {
+        const vt = $('vtMoi').value, body = { tenDangNhap: dangDoi, vaiTro: vt };
+        if (vt === 'GIANG_VIEN') Object.assign(body, { maKhoa: $('vtKhoa').value, hocVi: $('vtHocVi').value });
+        if (vt === 'CHUYEN_VIEN') Object.assign(body, { phongBan: $('vtPhongBan').value });
+        try {
+            const kq = await api('/QuanTri/DoiVaiTro', body);
+            if (kq.thanhCong) taiLai(); else { $('vtLoi').textContent = kq.thongDiep; $('vtLoi').classList.remove('d-none'); }
+        } catch (e) { toast(e.message, 'danger'); }
+    });
 
     let dangDat = null;
     document.querySelectorAll('.nut-mk').forEach(b => b.addEventListener('click', () => {

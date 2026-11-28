@@ -175,3 +175,29 @@ public class KetQuaPhanTrang<T>
     public int CoTrang { get; set; } = 20;
     public int SoTrang => Math.Max(1, (int)Math.Ceiling(Tong / (double)CoTrang));
 }
+
+/// <summary>UC13: một bản sao lưu toàn bộ CSDL, lấy từ lịch sử sao lưu của SQL Server (msdb).</summary>
+public class BanSaoLuu
+{
+    public int Ma { get; set; }
+    public string Tep { get; set; } = "";
+    public DateTime ThoiGian { get; set; }
+    public decimal KichThuoc { get; set; }
+    /// <summary>Thứ tự bản sao lưu trong tệp (RESTORE ... WITH FILE).</summary>
+    public int ViTri { get; set; }
+    /// <summary>null khi không kiểm tra được (thiếu quyền).</summary>
+    public bool? TonTai { get; set; }
+}
+
+/// <summary>UC13: đổi vai trò giữa giảng viên, chuyên viên, quản trị; kèm thông tin của vai trò mới.</summary>
+public class YeuCauDoiVaiTro
+{
+    public string TenDangNhap { get; set; } = "";
+    public string VaiTro { get; set; } = "";
+    public string? MaKhoa { get; set; }
+    public string? HocVi { get; set; }
+    public string? PhongBan { get; set; }
+}
+
+/// <summary>Kết quả đổi vai trò ở tầng dữ liệu.</summary>
+public enum KetQuaDoiVaiTro { DaDoi, KhongTimThay, LaSinhVien, TrungVaiTro, VuongDuLieu }

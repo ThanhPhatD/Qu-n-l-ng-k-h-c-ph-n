@@ -52,7 +52,7 @@ public static class DbInitializer
     }
 
     /// <summary>Chạy các script trong Database/NangCap theo thứ tự tên (mỗi script tự kiểm tra để chạy lại không lỗi).</summary>
-    private static async Task ChayNangCap(SqlConnection c, ILogger logger)
+    internal static async Task ChayNangCap(SqlConnection c, ILogger logger)
     {
         var thuMuc = Path.Combine(AppContext.BaseDirectory, "Database", "NangCap");
         if (!Directory.Exists(thuMuc)) return;

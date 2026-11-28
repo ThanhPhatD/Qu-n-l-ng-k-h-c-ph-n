@@ -25,6 +25,14 @@ public class TrangTaiKhoan
     public List<KhoaInfo> Khoa { get; set; } = new();
 }
 
+public record YeuCauPhucHoi(int Ma);
+
+public class TrangSaoLuu
+{
+    public List<BanSaoLuu> BanSaoLuu { get; set; } = new();
+    public string? Loi { get; set; }
+}
+
 public class TrangNhatKy
 {
     public KetQuaPhanTrang<NhatKyDong> Ket { get; set; } = new();
@@ -80,8 +88,18 @@ public class QuanTriController(DieuKhienQuanTri dieuKhien) : Controller
     });
 
     [HttpGet]
-    public IActionResult SaoLuu() => View();
+    public async Task<IActionResult> SaoLuu()
+    {
+        var (ds, loi) = await dieuKhien.CacBanSaoLuu();
+        return View(new TrangSaoLuu { BanSaoLuu = ds, Loi = loi });
+    }
 
     [HttpPost]
     public async Task<IActionResult> ThucHienSaoLuu() => Json(await dieuKhien.SaoLuu(Nguoi, Ip));
+
+    [HttpPost]
+    public async Task<IActionResult> PhucHoi([FromBody] YeuCauPhucHoi yc) => KetQua(await dieuKhien.PhucHoi(yc.Ma, Nguoi, Ip));
+
+    [HttpPost]
+    public async Task<IActionResult> DoiVaiTro([FromBody] YeuCauDoiVaiTro yc) => KetQua(await dieuKhien.DoiVaiTro(yc, Nguoi, Ip));
 }
